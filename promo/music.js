@@ -9,7 +9,7 @@
   const BPM = 120;
   const BEAT = 60 / BPM; // 0.5 s
   const BAR = BEAT * 4; // 2 s
-  const LENGTH = 34; // seconds of audio; the picture ends at 33 s
+  const LENGTH = 30; // seconds of audio; the picture ends at 29 s
   const RATE = 44100;
 
   // The moments the picture is built around (seconds). index.html reads these too.
@@ -26,19 +26,18 @@
     twangs: [10, 11], // red strings pulled tight
     drag: [11.75, 12.5], // a note is dragged to Done
     stamp: 13, // DONE
-    seasons: [14, 15, 16, 17], // spring, summer, autumn, winter
-    shutters: [18, 18.5, 19], // feature screens
-    lampFeature: 20, // the cord again: desk lamp mode
-    typeStart: 21.1, typeStep: 0.04, typeText: '$ docker compose up',
-    devTitle: 22, // DEVELOPED BY
-    devPops: [22.5, 23, 23.5], // Kent, Cedric, Melykris
-    endPin: 26, // second drop: the end card
-    endWords: [26.5, 27, 27.5],
-    endRow: 28,
-    credits: 28.5,
-    finalHit: 30,
-    lampOff: 31.5, // the cord one last time: lights out
-    whips: [5.75, 13.75, 17.75, 21.75, 25.75], // each swell peaks a quarter second later, on the cut
+    shutters: [14, 14.5, 15], // feature screens
+    lampFeature: 16, // the cord again: desk lamp mode
+    typeStart: 17.1, typeStep: 0.04, typeText: '$ docker compose up',
+    devTitle: 18, // DEVELOPED BY
+    devPops: [18.5, 19, 19.5], // Kent, Cedric, Melykris
+    endPin: 22, // second drop: the end card
+    endWords: [22.5, 23, 23.5],
+    endRow: 24,
+    credits: 24.5,
+    finalHit: 26,
+    lampOff: 27.5, // the cord one last time: lights out
+    whips: [13.75, 17.75, 21.75], // each swell peaks a quarter second later, on the cut
   };
 
   // One chord per two-second bar.
@@ -49,7 +48,7 @@
     Am: { bass: 45, notes: [57, 60, 64, 67] }, // Am7
     C: { bass: 36, notes: [48, 52, 55, 59, 62] }, // Cmaj9
   };
-  const PROG = ['Am', 'F', 'G', 'F', 'G', 'Em', 'Am', 'F', 'G', 'F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'];
+  const PROG = ['Am', 'F', 'G', 'F', 'G', 'Em', 'Am', 'F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'];
   // The hook, on a sixteenth-note grid (0 = rest).
   const HOOK = {
     F: [72, 0, 0, 76, 0, 0, 77, 0, 76, 0, 72, 0, 0, 0, 0, 0],
@@ -57,8 +56,8 @@
     Em: [71, 0, 0, 76, 0, 0, 79, 0, 76, 0, 74, 0, 0, 0, 0, 0],
     Am: [72, 0, 0, 76, 0, 0, 79, 0, 81, 0, 0, 0, 84, 0, 0, 0],
   };
-  const GROOVE = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14]); // full beat
-  const HOOK_BARS = new Set([3, 4, 5, 6, 9, 10, 11, 13, 14]);
+  const GROOVE = new Set([3, 4, 5, 6, 7, 8, 9, 11, 12]); // full beat
+  const HOOK_BARS = new Set([3, 4, 5, 6, 7, 8, 9, 11, 12]);
 
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
   const seeded = (seed) => () => {
@@ -78,8 +77,8 @@
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
     master.connect(comp).connect(ctx.destination);
     master.gain.setValueAtTime(0.9, 0);
-    master.gain.setValueAtTime(0.9, 32.4);
-    master.gain.linearRampToValueAtTime(0, 33.4);
+    master.gain.setValueAtTime(0.9, 28.4);
+    master.gain.linearRampToValueAtTime(0, 29.4);
 
     const musicLP = ctx.createBiquadFilter();
     musicLP.type = 'lowpass'; musicLP.Q.value = 0.9;
@@ -98,8 +97,8 @@
     lp.exponentialRampToValueAtTime(600, CUES.lampFeature + 0.12);
     lp.setValueAtTime(600, CUES.lampFeature + 0.9);
     lp.exponentialRampToValueAtTime(18000, CUES.lampFeature + 1);
-    lp.setValueAtTime(18000, 24);
-    lp.exponentialRampToValueAtTime(2400, 25.6);
+    lp.setValueAtTime(18000, 20);
+    lp.exponentialRampToValueAtTime(2400, 21.6);
     lp.setValueAtTime(18000, CUES.endPin);
     // Lights out: the music is cut with the click, only its echo is left.
     music.gain.setValueAtTime(1, 0);
@@ -380,26 +379,25 @@
         riser(4, CUES.drop - 0.12);
       }
       if (GROOVE.has(bar)) {
-        const soft = bar === 7 || bar === 8; // the seasons: let the chimes through
         for (let b = 0; b < 4; b += 1) kick(t0 + b * BEAT, b === 0 ? 1 : 0.92);
-        clap(t0 + BEAT, soft ? 0.7 : 1); clap(t0 + 3 * BEAT, soft ? 0.7 : 1);
+        clap(t0 + BEAT); clap(t0 + 3 * BEAT);
         for (let i = 0; i < 16; i += 1) {
           if (i % 4 === 2) hat(s(i), 1, true);
           else hat(s(i), i % 2 ? 0.45 : 0.8);
         }
         if (bar % 2 === 0) { hat(s(15), 0.5); hat(s(15) + BEAT / 8, 0.6); }
-        chord(t0, BAR, c.notes, soft ? 0.75 : 1);
+        chord(t0, BAR, c.notes);
         // Octave bass on eighths with a little push into the next bar.
         [[0, 0], [2, 12], [4, 0], [6, 12], [8, 0], [10, 12], [12, 0], [14, 12]].forEach(([i, up]) => bass(s(i), c.bass + up, 0.2));
         bass(s(15), c.bass + 2, 0.08, 0.7);
       }
       if (HOOK_BARS.has(bar)) {
         const line = HOOK[name];
-        const up = bar >= 13 ? 12 : 0;
+        const up = bar >= 11 ? 12 : 0;
         line.forEach((n, i) => { if (n) lead(s(i), n + up, i % 4 === 0 ? 1 : 0.8); });
       }
-      // Bar 12 (24-26 s): the build into the second drop. Kicks double, a snare roll, the riser.
-      if (bar === 12) {
+      // Bar 10 (20-22 s): the build into the second drop. Kicks double, a snare roll, the riser.
+      if (bar === 10) {
         chord(t0, BAR, c.notes, 0.8, 1800);
         for (let i = 0; i < 6; i += 1) kick(t0 + i * BEAT / 2, 0.85);
         for (let i = 0; i < 16; i += 1) snare(t0 + BAR / 2 + i * BEAT / 8, 0.25 + i * 0.04);
@@ -411,8 +409,6 @@
     // Drops, hits and the season chimes.
     [CUES.drop, CUES.endPin].forEach((t) => { boom(t); crash(t, 1.1); });
     boom(CUES.tagPin, 0.7);
-    const chimes = [[84, 88, 91, 96], [86, 91, 95, 98], [88, 84, 79, 76], [96, 91, 88, 84, 100]];
-    CUES.seasons.forEach((t, k) => chimes[k].forEach((n, i) => chime(t + i * 0.06, n, 0.8, k === 3 ? 2 : 1.2, k % 2 ? 0.4 : -0.4)));
     CUES.devPops.forEach((t, i) => { chime(t, [79, 83, 86][i], 0.9, 1.4, (i - 1) * 0.4); });
     chime(CUES.devTitle, 72, 0.6, 1.6);
 
@@ -435,6 +431,7 @@
     CUES.notePops.forEach((t) => pop(t));
     CUES.ownerTicks.forEach(tick);
     CUES.twangs.forEach(twang);
+    whip(CUES.drop - 0.25);
     CUES.whips.forEach(whip);
     stamp(CUES.stamp);
     CUES.shutters.forEach(shutter);

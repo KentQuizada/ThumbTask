@@ -27,7 +27,7 @@
     <% developers.forEach((d, i) => { %>
       <article class="polaroid reveal">
         <% if (i % 2) { %><span class="tape"></span><% } else { %><span class="pin pin-<%= ['red', 'blue', 'green'][i % 3] %>"></span><% } %>
-        <div class="photo" style="--h: <%= hue(d.name) %>"><span><%= initials(d.name) %></span></div>
+        <div class="photo<%= d.photo ? ' has-photo' : '' %>" style="--h: <%= hue(d.name) %>"><% if (d.photo) { %><img src="<%= d.photo %>?v=<%= assetVersion %>" alt="Photo of <%= d.name %>" decoding="async"><% } else { %><span><%= initials(d.name) %></span><% } %></div>
         <span class="name"><%= d.name %></span>
         <div class="role"><%= d.role || 'Developer' %></div>
       </article>

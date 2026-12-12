@@ -238,15 +238,15 @@ thumbtask/
 │   └── public/              # CSS and the board JavaScript
 ├── tests/app.test.js        # 11 automated tests (run without a database)
 ├── docs/                    # presentation deck
-├── promo/                   # the 33-second ad (MP4, plus the page and music it was made from)
+├── promo/                   # the 29-second ad (MP4, plus the page and music it was made from)
 └── screenshots/             # app screenshots for the documentation
 ```
 
 ## The ad
 
-[`promo/ThumbTask-Ad.mp4`](promo/ThumbTask-Ad.mp4) is a 33-second ad (1080p, with sound). It opens in a dark room: the desk-lamp
-cord is pulled, the bulb flickers on over the ThumbTask tag, and the beat drops into the board. Then come the seasons, the features,
-desk-lamp mode, Docker, the people who built it, and the end card, until the lamp clicks off again.
+[`promo/ThumbTask-Ad.mp4`](promo/ThumbTask-Ad.mp4) is a 29-second ad (1080p, with sound). It opens in a dark room: the desk-lamp
+cord is pulled, the bulb flickers on over the ThumbTask tag, and the beat drops into the board. Then come the features,
+desk-lamp mode, Docker, the team who built it (with their photos), and the end card, until the lamp clicks off again.
 The music is original, written in code with the Web Audio API in [`promo/music.js`](promo/music.js) (future funk, 120 BPM),
 and every pin pop, string twang, stamp, cut and lamp click in the picture lands on its beat.
 To play it live in a browser instead, open [`promo/index.html`](promo/index.html) through any local web server and press **Play**.

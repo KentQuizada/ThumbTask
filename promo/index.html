@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ThumbTask · the ad</title>
 <!--
-  A 33-second ad for ThumbTask. It opens in a dark room: someone pulls the desk-lamp cord, the bulb
-  flickers on and lights the ThumbTask tag. The beat drops into the board, then the seasons, the features,
+  A 29-second ad for ThumbTask. It opens in a dark room: someone pulls the desk-lamp cord, the bulb
+  flickers on and lights the ThumbTask tag. The beat drops into the board, then the features,
   desk-lamp mode, the people who built it, and the end card, until the lamp clicks off again.
   Every movement is a pure function of time (renderAt(t)) and every hit lands on the beat of music.js,
   so picture and music always line up, live in the browser or frame by frame for the MP4.
@@ -24,7 +24,6 @@ html, body { margin: 0; height: 100%; background: #060301; overflow: hidden; }
   background-image:
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .62 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"),
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='640'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.01' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .96  0 0 0 0 .8  0 0 0 0 .55  0 0 0 .3 0'/></filter><rect width='640' height='640' filter='url(%23m)'/></svg>"); }
-#tint { position: absolute; inset: -260px; mix-blend-mode: multiply; opacity: 0; }
 .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 72% 68% at 50% 48%, transparent 52%, rgba(30, 14, 3, .6) 100%); }
 .grain { position: absolute; inset: -120px; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='256' height='256' filter='url(%23g)'/></svg>"); }
@@ -94,6 +93,8 @@ html, body { margin: 0; height: 100%; background: #060301; overflow: hidden; }
   clip-path: polygon(1.5% 9%, 98% 0, 100% 88%, 97% 100%, 2.5% 97%, 0 14%); filter: drop-shadow(0 16px 14px rgba(30, 12, 0, .4)); }
 .dev { width: 400px; padding: 20px 20px 26px; background: #fbfaf6; text-align: center; box-shadow: 0 26px 40px rgba(25, 10, 0, .5), 0 2px 4px rgba(0, 0, 0, .25); }
 .dev .ph { display: grid; place-items: center; aspect-ratio: 1; background: linear-gradient(160deg, var(--l), var(--d)); box-shadow: inset 0 0 30px rgba(0, 0, 0, .25); }
+.dev .ph { position: relative; overflow: hidden; }
+.dev .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .dev .ph span { font: 190px/1 "Permanent Marker"; color: rgba(255, 255, 255, .94); text-shadow: 0 6px 10px rgba(0, 0, 0, .3); }
 .dev .nm { margin-top: 14px; font: 700 76px/1 "Caveat"; color: #1f2a44; }
 .dev .rl { margin-top: 6px; font: 24px/1 "Special Elite"; letter-spacing: .2em; color: #6a5a48; text-transform: uppercase; }
@@ -119,7 +120,6 @@ html.render #play { display: none; }
 <div id="stage">
   <div id="world">
     <div class="cork"></div>
-    <div id="tint"></div>
 
     <!-- 1. In the dark: the tag and the three words -->
     <div id="s1" class="group">
@@ -145,13 +145,6 @@ html.render #play { display: none; }
       <svg id="cursor" class="abs cursor" viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2.5c1.4 0 2.5 1.1 2.5 2.5v8.2l1-.2c1.2-.2 2.3.5 2.6 1.6l.1.3.9-.1c1.2-.1 2.2.6 2.5 1.7l1-.1c1.4-.1 2.6 1 2.6 2.4v5.4c0 3.3-2.7 6-6 6h-3.6c-1.9 0-3.6-.9-4.8-2.4l-4.7-6c-.8-1-.6-2.5.4-3.3.9-.7 2.2-.6 3 .2l.9.9V5c0-1.4 1.1-2.5 2.5-2.5z" fill="#fff" stroke="#1f2a44" stroke-width="1.6" stroke-linejoin="round"/></svg>
     </div>
 
-    <!-- 3. Seasons -->
-    <div id="seasons" class="group">
-      <div id="scr" class="abs screen" style="width: 1240px"><div class="sbar"><i></i><i></i><i></i><span>localhost:8080/board</span></div>
-        <div class="simg"><img id="si0" src="assets/spring.jpg" alt=""><img id="si1" src="assets/summer.jpg" alt=""><img id="si2" src="assets/autumn.jpg" alt=""><img id="si3" src="assets/winter.jpg" alt=""></div></div>
-      <div id="sword" class="abs big">Spring</div>
-    </div>
-
     <!-- 4. Features, desk-lamp mode and Docker -->
     <div id="features" class="group">
       <div id="f0" class="abs screen" style="width: 760px"><div class="sbar"><i></i><i></i><i></i><span>/members</span></div><div class="simg"><img src="assets/members.jpg" alt=""></div></div>
@@ -167,9 +160,9 @@ html.render #play { display: none; }
     <!-- 5. The people who built it -->
     <div id="devs" class="group">
       <div id="devhead" class="abs devhead">Developed by</div>
-      <div id="d0" class="abs dev" style="--l: #6aa0ee; --d: #1e63c9"><i class="ptape"></i><div class="ph"><span>K</span></div><div class="nm">Kent</div><div class="rl">Developer</div></div>
-      <div id="d1" class="abs dev" style="--l: #ee7aa8; --d: #c2185b"><i class="ptape"></i><div class="ph"><span>C</span></div><div class="nm">Cedric</div><div class="rl">Developer</div></div>
-      <div id="d2" class="abs dev" style="--l: #73c477; --d: #2e7d32"><i class="ptape"></i><div class="ph"><span>M</span></div><div class="nm">Melykris</div><div class="rl">Developer</div></div>
+      <div id="d0" class="abs dev" style="--l: #6aa0ee; --d: #1e63c9"><i class="ptape"></i><div class="ph"><img src="assets/dev-kent.jpg" alt="Kent"></div><div class="nm">Kent</div><div class="rl">Developer</div></div>
+      <div id="d1" class="abs dev" style="--l: #ee7aa8; --d: #c2185b"><i class="ptape"></i><div class="ph"><img src="assets/dev-cedric.jpg" alt="Cedric"></div><div class="nm">Cedric</div><div class="rl">Developer</div></div>
+      <div id="d2" class="abs dev" style="--l: #73c477; --d: #2e7d32"><i class="ptape"></i><div class="ph"><img src="assets/dev-melykris.jpg" alt="Melykris"></div><div class="nm">Melykris</div><div class="rl">Developer</div></div>
     </div>
 
     <!-- 6. End card -->
@@ -207,8 +200,8 @@ html.render #play { display: none; }
 <script>
 (() => {
   'use strict';
-  const { CUES, BEAT } = window.ThumbTaskMusic;
-  const END = 33;
+  const { CUES } = window.ThumbTaskMusic;
+  const END = 29;
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
@@ -257,13 +250,9 @@ html.render #play { display: none; }
     const w = wobble(t - at, 4, 7);
     return { o: 1, s: 1 - 0.035 * w, r: 1.4 * w };
   }
-  // A pulse on every beat while the groove is playing.
-  const GROOVES = [[6, 13.75], [14, 17.75], [18, 20], [21, 21.75], [22, 24], [26, 30]];
-  const beatPulse = (t) => (GROOVES.some(([a, b]) => t >= a && t < b) ? decay((t - 6) % BEAT, 11) : 0);
-
   // ---- Elements ----
   const world = $('world');
-  const G = { s1: $('s1'), board: $('board'), seasons: $('seasons'), features: $('features'), devs: $('devs'), end: $('end') };
+  const G = { s1: $('s1'), board: $('board'), features: $('features'), devs: $('devs'), end: $('end') };
   const NOTES = [
     { e: $('n1'), x: 431, y: 400, r: -2.5, land: CUES.notePops[0], tick: CUES.ownerTicks[0] },
     { e: $('n3'), x: 960, y: 392, r: 1.8, land: CUES.notePops[1], tick: CUES.ownerTicks[1] },
@@ -274,54 +263,33 @@ html.render #play { display: none; }
   NOTES.forEach((n) => { n.av = n.e.querySelector('.av'); });
   const byId = Object.fromEntries(NOTES.map((n) => [n.e.id, n]));
   const DRAG = { from: [960, 392], to: [1489, 680], t0: CUES.drag[0], t1: CUES.drag[1] };
-  const SEASONS = [['Spring', '#ffc4dc', '#ffe0ec'], ['Summer', '#ffd36a', '#fff1c4'], ['Autumn', '#ff965a', '#ffd9b8'], ['Winter', '#b9d6ff', '#eef6ff']];
 
   const CAPTIONS = [
     [6.05, 7.9, "Your team's tasks, pinned in one place."],
     [8.0, 9.9, 'Every note shows who owns it.'],
     [10.0, 11.7, 'Red strings show what waits for what.'],
     [11.75, 13.7, 'Drag it. Stamp it. Done.'],
-    [14.0, 17.7, 'Four seasons. One board.'],
-    [18.0, 19.92, 'Your whole team, on one wall.'],
-    [20.0, 20.95, 'Pull the cord: desk lamp mode.'],
-    [21.0, 21.72, 'Runs anywhere with Docker.'],
+    [14.0, 15.92, 'Your whole team, on one wall.'],
+    [16.0, 16.95, 'Pull the cord: desk lamp mode.'],
+    [17.0, 17.72, 'Runs anywhere with Docker.'],
   ];
 
-  // ---- Drifting pieces (the same shapes as the app's seasons) ----
-  const svg = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
-  const PETAL = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 1 C16 5 17 13 10 19 C3 13 4 5 10 1 Z' fill='#ffb3cc'/><path d='M10 4 C11 9 11 13 10 17' stroke='#ff8fb5' stroke-width='.8' fill='none'/></svg>");
-  const BLOSSOM = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'><g fill='#ffc2d6'><circle cx='0' cy='-4.6' r='4.3'/><circle cx='4.4' cy='-1.4' r='4.3'/><circle cx='2.7' cy='3.7' r='4.3'/><circle cx='-2.7' cy='3.7' r='4.3'/><circle cx='-4.4' cy='-1.4' r='4.3'/></g><circle r='2.3' fill='#ffd84d'/></svg>");
-  const MAPLE = (c) => svg(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z' fill='${c}'/></svg>`);
-  const LEAF = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 1 C17 6 17 14 10 19 C3 14 3 6 10 1 Z' fill='#e3b02c'/><path d='M10 3 V18' stroke='#a87a12' stroke-width='.8'/></svg>");
-  const FLAKE = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g stroke='#ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'><path d='M10 1V19M2.2 5.5L17.8 14.5M2.2 14.5L17.8 5.5'/><path d='M7.8 2.8L10 5L12.2 2.8M7.8 17.2L10 15L12.2 17.2'/></g></svg>");
-  const DOT = 'radial-gradient(circle, #fff 0 30%, rgba(255,255,255,0) 64%)';
-  const SPARK = 'radial-gradient(circle, #fffbe0 0 12%, rgba(255,214,90,.9) 26%, rgba(255,200,60,0) 62%)';
-  const SHAPES = [[PETAL, PETAL, BLOSSOM], [SPARK], [MAPLE('#e8742b'), MAPLE('#c8402b'), LEAF], [FLAKE, DOT, DOT]];
+  // ---- Paper confetti for the two big hits at the end ----
   const fx = $('fx');
   const rnd = seeded(2026);
   const pieces = [];
-  const piece = (bg, glow) => {
-    const e = document.createElement('i');
-    e.className = 'abs pt';
-    e.style.backgroundImage = bg;
-    if (glow) e.style.filter = 'drop-shadow(0 0 2px rgba(60,100,150,.7))';
-    fx.appendChild(e);
-    return e;
-  };
-  CUES.seasons.forEach((start, k) => {
-    for (let i = 0; i < 26; i += 1) {
-      const list = SHAPES[k];
-      const bg = list[i % list.length];
-      pieces.push({ e: piece(bg, bg === FLAKE), kind: 'season', k, start, x0: rnd() * 1920, y0: rnd() * 1000 - 520, v: 520 + rnd() * 380, sway: 20 + rnd() * 60, f: 1.5 + rnd() * 2, ph: rnd() * 6.3, spin: (rnd() - 0.5) * 600, s: (k === 2 ? 1.3 : 0.9) * (0.7 + rnd() * 0.8) });
-    }
-  });
-  const burstShapes = [PETAL, MAPLE('#e8742b'), FLAKE, BLOSSOM, LEAF, MAPLE('#c8402b'), SPARK];
+  const COLORS = ['#e53935', '#ffd35c', '#43a047', '#1e88e5', '#ff8fb5', '#fff8e6', '#ff9a3c'];
   [CUES.endPin, CUES.finalHit].forEach((at, j) => {
-    for (let i = 0; i < 40; i += 1) {
-      const bg = burstShapes[(i + j) % burstShapes.length];
+    for (let i = 0; i < 46; i += 1) {
+      const e = document.createElement('i');
+      e.className = 'abs';
+      e.style.width = `${12 + Math.round(rnd() * 8)}px`; e.style.height = `${22 + Math.round(rnd() * 12)}px`;
+      e.style.background = COLORS[(i + j) % COLORS.length]; e.style.borderRadius = '2px';
+      e.style.boxShadow = '0 2px 3px rgba(0,0,0,.18)';
+      fx.appendChild(e);
       const a = -Math.PI / 2 + (rnd() - 0.5) * Math.PI * 1.6;
       const sp = 600 + rnd() * 800;
-      pieces.push({ e: piece(bg, bg === FLAKE), kind: 'burst', at, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, spin: (rnd() - 0.5) * 900, s: 0.9 + rnd() * 0.9 });
+      pieces.push({ e, at, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, spin: (rnd() - 0.5) * 900, s: 0.8 + rnd() * 0.6 });
     }
   });
 
@@ -358,17 +326,10 @@ html.render #play { display: none; }
 
   // ---- One frame ----
   function renderAt(t) {
-    const pulse = beatPulse(t);
-
-    // Camera: drifts in the dark, pushes into the tag before the drop, punches on the big hits, pulses with the beat.
+    // Camera: drifts in the dark, pushes into the tag before the drop, and eases in before the second drop. No shake.
     let zoom = 1.06 - 0.06 * easeOut(prog(t, 0, 5)) + 0.55 * easeIn(prog(t, 5, 6)) * (t < CUES.drop ? 1 : 0);
-    zoom += 0.012 * pulse;
-    zoom += 0.06 * decay(t - CUES.stamp, 6) + 0.05 * decay(t - CUES.endPin, 5) + 0.04 * decay(t - CUES.finalHit, 5) + 0.035 * decay(t - CUES.drop, 6);
-    zoom += 0.1 * easeIn(prog(t, 24, 25.95)) * (t < CUES.endPin ? 1 : 0);
-    const build = prog(t, 25, 25.95) * (t < CUES.endPin ? 1 : 0);
-    const shakeX = 14 * wobble(t - CUES.stamp, 9, 8) + 10 * wobble(t - CUES.drop, 8, 7) + 8 * wobble(t - CUES.finalHit, 7, 7) + 10 * wobble(t - CUES.endPin, 8, 7) + 6 * build * Math.sin(t * 91);
-    const shakeY = 9 * wobble(t - CUES.stamp, 11, 8) + 7 * wobble(t - CUES.drop, 10, 7) + 5 * wobble(t - CUES.finalHit, 9, 7) + 7 * wobble(t - CUES.endPin, 10, 7) + 5 * build * Math.cos(t * 77);
-    world.style.transform = `translate(${shakeX.toFixed(1)}px,${shakeY.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+    zoom += 0.06 * easeInOut(prog(t, CUES.endPin - 2, CUES.endPin - 0.05)) * (t < CUES.endPin ? 1 : 0);
+    world.style.transform = `scale(${zoom.toFixed(4)})`;
 
     // Light.
     const L = lamp(t);
@@ -395,28 +356,18 @@ html.render #play { display: none; }
       $('cord').style.transform = `translateY(${dy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
       const on = t >= CUES.cordClick && t < CUES.lampOff ? (t < CUES.lampOn ? L.level : 1) : 0.35;
       $('halo').setAttribute('opacity', (0.15 + 0.6 * on).toFixed(2));
-      $('cord').style.opacity = (1 - prog(t, 32.4, 32.9)).toFixed(3);
+      $('cord').style.opacity = (1 - prog(t, END - 0.6, END - 0.1)).toFixed(3);
     }
     // Flash on the big hits, white-out into the second drop.
     {
       let f = 0.85 * decay(t - CUES.drop, 7) + 0.45 * decay(t - CUES.stamp, 10) + 0.35 * decay(t - CUES.finalHit, 7) + 0.25 * decay(t - CUES.devTitle, 9);
-      CUES.seasons.forEach((s) => { f += 0.32 * decay(t - s, 10); });
-      if (t < CUES.endPin) f += easeIn(prog(t, 25.82, 26));
+      if (t < CUES.endPin) f += easeIn(prog(t, CUES.endPin - 0.18, CUES.endPin));
       else f += decay(t - CUES.endPin, 5);
       $('flash').style.opacity = clamp(f, 0, 1).toFixed(3);
     }
-    $('black').style.opacity = Math.max(1 - prog(t, 0, 0.6), prog(t, 32.4, END)).toFixed(3);
+    $('black').style.opacity = Math.max(1 - prog(t, 0, 0.6), prog(t, END - 0.6, END)).toFixed(3);
     const fr = Math.floor(t * 24);
     $('grain').style.transform = `translate(${((fr * 37) % 100) - 50}px,${((fr * 61) % 100) - 50}px)`;
-
-    // Season tint on the cork.
-    {
-      const k = CUES.seasons.filter((s) => t >= s).length - 1;
-      const tint = $('tint');
-      const on = t >= CUES.seasons[0] && t < CUES.shutters[0] - 0.1 && k >= 0;
-      tint.style.opacity = on ? '0.5' : '0';
-      if (on) tint.style.background = `radial-gradient(ellipse at 50% 40%, ${SEASONS[k][2]}, ${SEASONS[k][1]})`;
-    }
 
     // 1. In the dark (0-6 s)
     {
@@ -504,32 +455,10 @@ html.render #play { display: none; }
       }
     }
 
-    // 3. Seasons (14-18 s): one floating screen, a new season on every bar-half, the word slammed beside it.
+    // 3. Features (14-18 s), desk-lamp mode at 16 s, Docker at 17 s.
     {
       const inn = whipIn(t, 14), out = whipOut(t, 18);
       const on = t >= 13.75 && t < 18;
-      moveGroup(G.seasons, 2600 * inn, -1500 * out, 1, on ? 1 : 0, 36 * Math.max(Math.sin(Math.PI * Math.min(1, inn)), Math.sin(Math.PI * Math.min(1, out * 1.2))));
-      if (on) {
-        const k = Math.max(0, CUES.seasons.filter((s) => t >= s).length - 1);
-        const p = prog(t, 14, 18);
-        const punch = decay(t - CUES.seasons[k], 9);
-        const scr = $('scr');
-        put(scr, 1080, 505, -1.5 + 1.5 * p, 0.93 * (1 + 0.035 * punch) * (1 + 0.01 * pulse), 1, lerp(-14, -4, p), 4);
-        scr.style.setProperty('--gx', `${lerp(-20, 120, prog(t - CUES.seasons[k], 0, 0.8)).toFixed(1)}%`);
-        for (let i = 0; i < 4; i += 1) $(`si${i}`).style.opacity = i === k ? '1' : '0';
-        const sw = $('sword');
-        if (sw.textContent !== SEASONS[k][0]) sw.textContent = SEASONS[k][0];
-        sw.style.color = SEASONS[k][2];
-        const S = slap(t, CUES.seasons[k], 0.001, 1.6);
-        const sIn = easeOut(prog(t, CUES.seasons[k], CUES.seasons[k] + 0.14));
-        put(sw, 430, 820, -7 + S.r * 0.6, lerp(1.6, 1, sIn) * (1 - 0.035 * wobble(t - CUES.seasons[k], 4, 7)), 1);
-      }
-    }
-
-    // 4. Features (18-22 s), desk-lamp mode at 20 s, Docker at 21 s.
-    {
-      const inn = whipIn(t, 18), out = whipOut(t, 22);
-      const on = t >= 17.75 && t < 22;
       moveGroup(G.features, -2600 * out, 1500 * inn, 1, on ? 1 : 0, 36 * Math.max(Math.sin(Math.PI * Math.min(1, inn)), Math.sin(Math.PI * Math.min(1, out * 1.2))));
       if (on) {
         const LF = CUES.lampFeature;
@@ -538,7 +467,7 @@ html.render #play { display: none; }
           const S = slap(t, CUES.shutters[i], 0.14, 1.7);
           const dir = i - 1;
           const card = $(`f${i}`);
-          put(card, x + dir * 900 * scatter, y - 700 * scatter * (i === 1 ? 1 : 0.4), r + S.r, S.s * (1 + 0.012 * pulse), S.o * (1 - scatter), ry, 4);
+          put(card, x + dir * 900 * scatter, y - 700 * scatter * (i === 1 ? 1 : 0.4), r + S.r, S.s, S.o * (1 - scatter), ry, 4);
           card.style.setProperty('--gx', `${lerp(-20, 120, prog(t, CUES.shutters[i], CUES.shutters[i] + 0.8)).toFixed(1)}%`);
           const lb = slap(t, CUES.shutters[i] + 0.12, 0.1, 1.5);
           put($(`l${i}`), x + dir * 900 * scatter, 755 + 300 * scatter, (i - 1) * 2 - 1 + lb.r, lb.s, lb.o * (1 - scatter));
@@ -558,38 +487,38 @@ html.render #play { display: none; }
       }
     }
 
-    // 5. Developed by (22-26 s)
+    // 4. Developed by (18-22 s)
     {
-      const inn = whipIn(t, 22);
-      const on = t >= 21.75 && t < CUES.endPin;
+      const inn = whipIn(t, 18);
+      const on = t >= 17.75 && t < CUES.endPin;
       moveGroup(G.devs, 2600 * inn, 0, 1, on ? 1 : 0, 36 * Math.sin(Math.PI * Math.min(1, inn)));
       if (on) {
         const H = slap(t, CUES.devTitle, 0.001, 1.8);
         const hIn = easeOut(prog(t, CUES.devTitle, CUES.devTitle + 0.14));
-        put($('devhead'), 960, 190, -2 + H.r * 0.5, lerp(1.8, 1, hIn) * (1 - 0.035 * wobble(t - CUES.devTitle, 4, 7)) * (1 + 0.015 * pulse), 1);
+        put($('devhead'), 960, 190, -2 + H.r * 0.5, lerp(1.8, 1, hIn) * (1 - 0.035 * wobble(t - CUES.devTitle, 4, 7)), 1);
         [[520, 640, -5], [960, 620, 2.5], [1400, 640, -2]].forEach(([x, y, r], i) => {
           const S = slap(t, CUES.devPops[i], 0.14, 2);
           const bob = Math.sin((t - CUES.devPops[i]) * 2.2 + i) * 6 * prog(t, CUES.devPops[i] + 0.3, CUES.devPops[i] + 1);
-          put($(`d${i}`), x, y + bob, r + S.r, S.s * (1 + 0.02 * pulse), S.o);
+          put($(`d${i}`), x, y + bob, r + S.r, S.s, S.o);
         });
       }
     }
 
-    // 6. End card (26-33 s)
+    // 5. End card (22-29 s)
     {
       const on = t >= CUES.endPin - 0.01;
       moveGroup(G.end, 0, 0, 1, on ? 1 : 0);
       if (on) {
         const P = landing(t, CUES.endPin, 0.001);
         const swing = 5 * wobble(t - CUES.endPin, 1.1, 1.6);
-        const hit = 1 + 0.05 * wobble(t - CUES.finalHit, 3, 4) + 0.012 * pulse;
+        const hit = 1 + 0.05 * wobble(t - CUES.finalHit, 3, 4);
         const sIn = easeOut(prog(t, CUES.endPin, CUES.endPin + 0.18));
         put($('etag'), 960, 330, swing, lerp(1.5, 1, sIn) * P.s * hit, 1);
         const T = landing(t, CUES.endPin + 0.05, 0.05);
         put($('etack'), 960, 186 + T.dy * 0.4, -10, 1, T.o);
         [[600, -4], [960, 2], [1320, -2]].forEach(([x, r], i) => {
           const S = slap(t, CUES.endWords[i], 0.12, 2);
-          put($(`ew${i}`), x, 568, r + S.r * 0.5, S.s * (1 + 0.015 * pulse), S.o);
+          put($(`ew${i}`), x, 568, r + S.r * 0.5, S.s, S.o);
         });
         const R = slap(t, CUES.endRow, 0.12, 1.6);
         put($('erow'), 960, 735, 1 + R.r * 0.4, R.s, R.o);
@@ -600,23 +529,13 @@ html.render #play { display: none; }
       }
     }
 
-    // Drifting pieces.
+    // Confetti.
     pieces.forEach((p) => {
-      if (p.kind === 'season') {
-        const dt = t - p.start;
-        if (dt < 0 || dt > 1.7 || t >= CUES.shutters[0] - 0.1) { p.e.style.visibility = 'hidden'; return; }
-        const up = p.k === 1;
-        const y = up ? 1150 - p.y0 * 0.25 - p.v * 0.8 * dt : p.y0 + p.v * dt;
-        const x = p.x0 + p.sway * Math.sin(dt * p.f * 2 + p.ph);
-        const o = Math.min(prog(dt, 0, 0.12), 1 - prog(dt, 1.3, 1.7));
-        put(p.e, x, y, p.spin * dt, p.s, o);
-      } else {
-        const dt = t - p.at;
-        if (dt < 0 || dt > 2.6) { p.e.style.visibility = 'hidden'; return; }
-        const x = 960 + p.vx * dt;
-        const y = 330 + p.vy * dt + 0.5 * 1200 * dt * dt;
-        put(p.e, x, y, p.spin * dt, p.s, 1 - prog(dt, 1.6, 2.6));
-      }
+      const dt = t - p.at;
+      if (dt < 0 || dt > 2.6) { p.e.style.visibility = 'hidden'; return; }
+      const x = 960 + p.vx * dt;
+      const y = 330 + p.vy * dt + 0.5 * 1200 * dt * dt;
+      put(p.e, x, y, p.spin * dt, p.s, 1 - prog(dt, 1.6, 2.6));
     });
 
     // Caption tape.
