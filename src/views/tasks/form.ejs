@@ -35,7 +35,7 @@
         <label>Assignee
           <select name="assignee">
             <option value="">Unassigned</option>
-            <% members.forEach(m => { %><option value="<%= m.id %>" <%= assigneeId === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %>
+            <% members.forEach(m => { %><option value="<%= m.id %>" data-initials="<%= initials(m.name) %>" data-hue="<%= hue(m.name) %>"<% if (photoUrl(m)) { %> data-photo="<%= photoUrl(m) %>"<% } %> <%= assigneeId === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %>
           </select>
           <% if (errors.assignee) { %><span class="error"><%= errors.assignee %></span><% } %>
         </label>

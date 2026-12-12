@@ -108,23 +108,70 @@ code { font-family: var(--type); background: rgba(0, 0, 0, .06); padding: 1px 6p
 @keyframes tack-in { from { opacity: 0; transform: translate(18px, -26px) rotate(40deg) scale(1.5); } 70% { opacity: 1; transform: translateY(2px) scale(.9); } }
 @keyframes tack-wiggle { 25% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } }
 
-/* ---------- Desk lamp: pull the cord to dim the room ---------- */
-.lamp-cord { position: absolute; top: 100%; right: 14px; z-index: 2; width: 26px; height: 62px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 0; }
-.lamp-cord .cord { position: absolute; left: 12px; top: 0; width: 2px; height: 44px; background: repeating-linear-gradient(#e2d3ae 0 3px, #b9a67e 3px 6px); }
-.lamp-cord .bead { position: absolute; left: 5px; top: 42px; width: 16px; height: 18px; border-radius: 50% 50% 45% 45%; background: radial-gradient(circle at 35% 30%, #fff6d0 0 2px, #e0b44c 5px, #8a6212); box-shadow: 0 3px 4px rgba(0, 0, 0, .4); transition: box-shadow .4s, background .4s; }
-.lamp-cord:hover { animation: cord-sway 1.2s ease-in-out; }
-.lamp-cord.pulled { animation: cord-pull .6s var(--spring); }
-.lamp-cord:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 2px; }
-html[data-lamp="on"] .lamp-cord .bead { background: radial-gradient(circle at 35% 30%, #fffbe6 0 3px, #ffd35c 6px, #b07d00); box-shadow: 0 0 14px 5px rgba(255, 210, 90, .75); }
-@keyframes cord-pull { 35% { transform: translateY(18px); } }
-@keyframes cord-sway { 25% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 85% { transform: rotate(2deg); } }
-.lamp-light {
-  position: fixed; inset: 0; z-index: 150; pointer-events: none; opacity: 0; transition: opacity .6s ease; mix-blend-mode: multiply;
-  background: radial-gradient(circle 420px at var(--lx, 60%) var(--ly, 40%), #fff7e8 0%, #f7e2c2 28%, #8f6e50 70%, #3a2b1f 100%);
+/* ---------- LED strip lights: under the shelf and down both walls ---------- */
+:root { --led: #ffc46b; --led-wash: #ffe3b8; }
+html[data-led-color="pink"] { --led: #ff4fa0; --led-wash: #ffc0dc; }
+html[data-led-color="ice"] { --led: #45d4ff; --led-wash: #bfeeff; }
+html[data-led-color="rainbow"] { --led: #ff5a5a; --led-wash: #ffc6c6; }
+/* The room: dim in the middle, washed in LED colour near the strips (multiply keeps the cork texture) */
+.led-room {
+  position: fixed; inset: 0; z-index: 150; pointer-events: none; opacity: 0; transition: opacity .7s ease; mix-blend-mode: multiply;
+  background:
+    linear-gradient(to bottom, transparent var(--bar-h, 64px), var(--led-wash) var(--bar-h, 64px), transparent calc(var(--bar-h, 64px) + 34vh)),
+    linear-gradient(to right, var(--led-wash), transparent 24vw),
+    linear-gradient(to left, var(--led-wash), transparent 24vw),
+    #7c7488;
 }
-html[data-lamp="on"] .lamp-light { opacity: 1; }
-.lamp-light.flicker { animation: flicker 1s linear; }
-@keyframes flicker { 0% { opacity: 0; } 8% { opacity: .9; } 12% { opacity: .15; } 20% { opacity: 1; } 25% { opacity: .35; } 38% { opacity: 1; } 100% { opacity: 1; } }
+.leds { position: fixed; inset: 0; z-index: 151; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+html[data-led="on"] .led-room, html[data-led="on"] .leds { opacity: 1; }
+.leds .strip { position: absolute; background: #2f2a25; box-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.leds .top { left: 0; right: 0; top: var(--bar-h, 64px); height: 7px; }
+.leds .left, .leds .right { top: var(--bar-h, 64px); bottom: 0; width: 7px; }
+.leds .left { left: 0; }
+.leds .right { right: 0; }
+/* Each LED is a dot; the glow is a double drop-shadow in the strip's colour */
+.leds .strip::before { content: ""; position: absolute; inset: 0; filter: drop-shadow(0 0 3px var(--led)) drop-shadow(0 0 10px var(--led)); }
+.leds .top::before { background: radial-gradient(circle, #fff 0 1.1px, var(--led) 2px, transparent 3.2px) 0 50% / 18px 7px repeat-x; }
+.leds .left::before, .leds .right::before { background: radial-gradient(circle, #fff 0 1.1px, var(--led) 2px, transparent 3.2px) 50% 0 / 7px 18px repeat-y; }
+/* A brighter pulse chases along the strips */
+.leds .strip::after { content: ""; position: absolute; inset: 0; mix-blend-mode: screen; }
+.leds .top::after { background: linear-gradient(90deg, transparent 42%, rgba(255, 255, 255, .9) 50%, transparent 58%) 0 0 / 300% 100%; -webkit-mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 0 50% / 18px 7px repeat-x; mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 0 50% / 18px 7px repeat-x; animation: chase-x 5s linear infinite; }
+.leds .left::after, .leds .right::after { background: linear-gradient(180deg, transparent 42%, rgba(255, 255, 255, .9) 50%, transparent 58%) 0 0 / 100% 300%; -webkit-mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 50% 0 / 7px 18px repeat-y; mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 50% 0 / 7px 18px repeat-y; animation: chase-y 5s linear infinite; }
+@keyframes chase-x { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes chase-y { from { background-position: 0 100%; } to { background-position: 0 0; } }
+/* Switching on: the light runs out from the middle of the shelf, then down the walls */
+html.led-boot .leds .top::before { animation: led-run-x .8s ease-out backwards; }
+html.led-boot .leds .left::before, html.led-boot .leds .right::before { animation: led-run-y .9s .45s ease-out backwards; }
+html.led-boot .led-room { animation: led-flick .9s linear; }
+@keyframes led-run-x { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0); } }
+@keyframes led-run-y { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes led-flick { 0% { opacity: 0; } 15% { opacity: .8; } 22% { opacity: .3; } 40% { opacity: 1; } 100% { opacity: 1; } }
+/* Rainbow: the whole colour wheel, slowly */
+html[data-led-color="rainbow"] .leds, html[data-led-color="rainbow"] .led-room { animation: led-hue 9s linear infinite; }
+@keyframes led-hue { to { filter: hue-rotate(360deg); } }
+/* The remote: a power switch and four colours */
+.led-remote { position: fixed; z-index: 152; top: calc(var(--bar-h, 64px) + 14px); right: 18px; display: flex; align-items: center; gap: .4rem; }
+.led-switch {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .32rem .7rem .32rem .45rem; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(#3d3732, #221e1a); color: #efe5d2; font: 700 .72rem/1 var(--type); letter-spacing: .1em;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); transition: transform .25s var(--spring);
+}
+.led-switch:hover { transform: translateY(-2px); }
+.led-switch:active { transform: translateY(1px) scale(.95); }
+.led-switch:focus-visible, .led-colors button:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 2px; }
+.led-dot { width: 10px; height: 10px; border-radius: 50%; background: #5b544c; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); transition: background .3s, box-shadow .3s; }
+html[data-led="on"] .led-dot { background: var(--led); box-shadow: 0 0 5px 1px var(--led), 0 0 14px 3px var(--led); }
+html[data-led-color="rainbow"][data-led="on"] .led-dot { animation: led-hue 9s linear infinite; }
+.led-colors {
+  display: flex; gap: .35rem; padding: .3rem .45rem; border-radius: 999px; background: rgba(34, 30, 26, .88); box-shadow: 0 3px 7px rgba(0, 0, 0, .35);
+  opacity: 0; transform: translateX(14px) scale(.85); pointer-events: none; transition: opacity .3s ease, transform .4s var(--spring);
+}
+html[data-led="on"] .led-colors { opacity: 1; transform: none; pointer-events: auto; }
+.led-colors button { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: var(--c); box-shadow: 0 0 7px var(--c); cursor: pointer; transition: transform .25s var(--spring), border-color .2s; }
+.led-colors button.rainbow { background: conic-gradient(#ff5a5a, #ffd34f, #4fff8a, #45d4ff, #a64fff, #ff5a5a); box-shadow: 0 0 7px #fff; }
+.led-colors button:hover { transform: scale(1.25); }
+.led-colors button[aria-pressed="true"] { border-color: #fff; transform: scale(1.18); }
+@media (max-width: 600px) { .led-remote { top: auto; bottom: 14px; right: 14px; } }
 .topbar nav { display: flex; gap: .45rem; flex-wrap: wrap; }
 .topbar nav a {
   position: relative; display: inline-flex; align-items: center; gap: .35rem;
@@ -202,6 +249,8 @@ textarea { resize: vertical; min-height: 90px; font: 1.25rem/1.3 var(--hand); }
   transform: rotate(5deg); transition: transform .3s var(--spring);
 }
 .avatar:hover, .note:hover .avatar { transform: rotate(-4deg) scale(1.12); }
+.avatar.has-photo { background: #fdfdfb; }
+.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .avatar.empty { background: rgba(255, 255, 255, .35); color: var(--muted); border: 2px dashed currentColor; box-shadow: none; padding: 0; text-shadow: none; }
 .person { display: inline-flex; align-items: center; gap: .45rem; }
 
@@ -662,6 +711,26 @@ textarea { resize: vertical; min-height: 90px; font: 1.25rem/1.3 var(--hand); }
 .polaroid::after { content: ""; position: absolute; inset: 0; background: #fff; pointer-events: none; opacity: 0; animation: flash .6s ease-out backwards; animation-delay: calc(var(--i, 0) * 90ms + 250ms); }
 @keyframes develop { 0% { filter: brightness(.2) sepia(1) saturate(.2) contrast(.6); } 55% { filter: brightness(1.15) sepia(.45) saturate(.7) contrast(.9); } 100% { filter: none; } }
 @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+/* Uploaded photos fill the frame and develop like the initials do */
+.polaroid .photo { position: relative; overflow: hidden; }
+.polaroid .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The member form: click or drop a picture on the polaroid */
+.member-form .photo-pick { display: flex; align-items: center; gap: 1.8rem; margin: .3rem 0 1.6rem; }
+.polaroid.snap { width: 190px; flex: none; margin: 0; cursor: pointer; }
+.polaroid.snap .name { font-size: 1.45rem; }
+.polaroid.snap:hover .photo::after { content: "Choose photo"; position: absolute; inset: auto 0 0; padding: .3rem; font: 700 .9rem var(--hand); color: #fff; background: rgba(0, 0, 0, .45); }
+.photo-pick.dragover .polaroid.snap { transform: rotate(0) scale(1.07); outline: 3px dashed var(--ink-blue); outline-offset: 6px; }
+.polaroid.snap.eject { animation: eject .9s var(--spring); }
+.polaroid.snap.eject .photo { animation: develop 2.6s ease-out; }
+.polaroid.snap.eject::after { animation: flash .6s ease-out; }
+@keyframes eject { 0% { opacity: 0; transform: translateY(-46px) rotate(-9deg) scale(.88); } 55% { opacity: 1; transform: translateY(6px) rotate(1deg); } 100% { transform: rotate(var(--r, -2deg)); } }
+.polaroid.snap.removing .photo img { opacity: .25; filter: grayscale(1); }
+.polaroid.snap.removing .photo { background: repeating-linear-gradient(45deg, #ddd 0 8px, #ccc 8px 16px); }
+.photo-tools label.btn { display: inline-flex; margin: 0 0 .7rem; }
+.photo-tools label.check { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; }
+.photo-tools label.check input { width: auto; margin: 0; }
+.photo-tools .hint-inline { display: block; max-width: 30ch; }
+@media (max-width: 600px) { .member-form .photo-pick { flex-direction: column; align-items: flex-start; } }
 .polaroid .name { display: block; font: 700 1.75rem/1.1 var(--hand); color: var(--ink-blue); margin-top: .55rem; text-decoration: none; }
 .polaroid .name:hover { text-decoration: underline; }
 .polaroid .role { font: .78rem var(--type); color: var(--muted); }

@@ -1,9 +1,35 @@
 <%- include('../partials/header') %>
 <a class="back" href="/members">← All members</a>
-<section class="index-card form-card reveal" style="max-width: 640px">
+<%
+// A photo that failed validation elsewhere on the form comes back in the body as a data URL.
+const pending = typeof member.photo === 'string' && member.photo.startsWith('data:image/') ? member.photo : '';
+const current = pending || photoUrl(member);
+%>
+<section class="index-card form-card reveal" style="max-width: 760px">
   <span class="pin pin-blue"></span>
   <h1><%= title %></h1>
-  <form method="POST" action="<%= action %><%= method !== 'POST' ? `?_method=${method}` : '' %>" novalidate>
+  <form method="POST" action="<%= action %><%= method !== 'POST' ? `?_method=${method}` : '' %>" novalidate class="member-form">
+    <div class="photo-pick" id="photo-pick">
+      <figure class="polaroid snap" id="snap">
+        <span class="tape"></span>
+        <div class="photo<%= current ? ' has-photo' : '' %>" style="--h: <%= hue(member.name || '') %>">
+          <img id="photo-preview" alt="" <% if (current) { %>src="<%= current %>"<% } else { %>hidden<% } %>>
+          <span id="photo-initials" <% if (current) { %>hidden<% } %>><%= initials(member.name || '') %></span>
+        </div>
+        <figcaption class="name" id="snap-name"><%= member.name || 'Your name' %></figcaption>
+      </figure>
+      <div class="photo-tools">
+        <label class="btn" for="photo-file"><%- include('../partials/icon', { name: 'plus' }) %><%= current ? 'Change photo' : 'Add a photo' %></label>
+        <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+        <input type="hidden" name="photo" id="photo-data" value="<%= pending %>">
+        <% if (photoUrl(member) || pending) { %>
+          <label class="check"><input type="checkbox" name="removePhoto" value="1" id="photo-remove"> Remove photo</label>
+        <% } %>
+        <p class="hint-inline">Or drop a picture on the polaroid. It is cropped square and shrunk before upload.</p>
+        <% if (errors.photo) { %><span class="error"><%= errors.photo %></span><% } %>
+        <span class="error" id="photo-error" hidden></span>
+      </div>
+    </div>
     <label>Name *
       <input name="name" value="<%= member.name || '' %>" required autofocus>
       <% if (errors.name) { %><span class="error"><%= errors.name %></span><% } %>

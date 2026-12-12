@@ -9,7 +9,7 @@
   <link rel="preload" href="/fonts/permanent-marker/permanent-marker-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css?v=<%= assetVersion %>">
   <script src="/js/app.js?v=<%= assetVersion %>" defer></script>
-  <script>(function () { try { var d = document.documentElement; if (localStorage.getItem('tt-lamp') === 'on') d.dataset.lamp = 'on'; if (localStorage.getItem('tt-motion') === 'off') d.dataset.motion = 'off'; } catch (e) {} })();</script>
+  <script>(function () { try { var d = document.documentElement; if (localStorage.getItem('tt-led') === 'on') d.dataset.led = 'on'; var c = localStorage.getItem('tt-led-color'); if (c) d.dataset.ledColor = c; if (localStorage.getItem('tt-motion') === 'off') d.dataset.motion = 'off'; } catch (e) {} })();</script>
 </head>
 <body>
 <header class="topbar">
@@ -20,9 +20,18 @@
       <a href="<%= href %>" class="<%= active ? 'active' : '' %>"<%- active ? ' aria-current="page"' : '' %>><%- include('icon', { name: icon }) %><%= label %></a>
     <% }) %>
   </nav>
-  <button type="button" class="lamp-cord" id="lamp" aria-pressed="false" title="Desk lamp (L)"><span class="sr-only">Desk lamp</span><span class="cord" aria-hidden="true"></span><span class="bead" aria-hidden="true"></span></button>
 </header>
-<div class="lamp-light" aria-hidden="true"></div>
+<div class="led-room" aria-hidden="true"></div>
+<div class="leds" aria-hidden="true"><i class="strip top"></i><i class="strip left"></i><i class="strip right"></i></div>
+<div class="led-remote">
+  <div class="led-colors" role="group" aria-label="LED colour">
+    <button type="button" data-led-color="warm" aria-label="Warm white" style="--c: #ffc46b"></button>
+    <button type="button" data-led-color="pink" aria-label="Pink" style="--c: #ff4fa0"></button>
+    <button type="button" data-led-color="ice" aria-label="Ice blue" style="--c: #45d4ff"></button>
+    <button type="button" data-led-color="rainbow" aria-label="Rainbow" class="rainbow"></button>
+  </div>
+  <button type="button" class="led-switch" id="led" aria-pressed="false" title="LED lights (L)"><span class="led-dot" aria-hidden="true"></span>LED</button>
+</div>
 <% const messages = { created: 'Note pinned!', updated: 'Changes saved.', deleted: 'Deleted.', status: 'Status updated.' }; %>
 <% if (msg && messages[msg]) { %>
   <div class="toast" role="status"><span class="pin pin-blue"></span><%= messages[msg] %><button class="toast-close" aria-label="Dismiss">×</button></div>

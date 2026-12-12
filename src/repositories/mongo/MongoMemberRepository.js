@@ -13,6 +13,13 @@ class MongoMemberRepository extends BaseRepository {
     return toEntity(await Member.findById(id).lean());
   }
 
+  /** The member's photo data URL, or null. */
+  async getPhoto(id) {
+    if (!isValidObjectId(id)) return null;
+    const doc = await Member.findById(id).select('+photo').lean();
+    return doc ? doc.photo || null : null;
+  }
+
   async findByEmail(email) {
     return toEntity(await Member.findOne({ email: String(email).toLowerCase() }).lean());
   }

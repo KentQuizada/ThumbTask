@@ -194,3 +194,30 @@ test('unknown pages and ids return 404', async () => {
   assert.equal((await fetch(`${base}/nope`)).status, 404);
   assert.equal((await fetch(`${base}/tasks/doesnotexist`)).status, 404);
 });
+
+test('member photos: upload, serve, reject bad files, remove', async () => {
+  // A 1x1 PNG, as the browser would send it after cropping.
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const res = await fetch(`${base}/members`, form({ name: 'Photo Person', email: 'photo@thumbtask.local', photo: `data:image/png;base64,${png}` }));
+  assert.equal(res.status, 302);
+  const member = await ctx.repositories.members.findByEmail('photo@thumbtask.local');
+  assert.ok(member.photoAt, 'photoAt is set');
+  assert.equal(member.photo, undefined, 'the photo never travels with the member');
+
+  const photo = await fetch(`${base}/members/${member.id}/photo`);
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), Buffer.from(png, 'base64'));
+  assert.match(await (await fetch(`${base}/members`)).text(), new RegExp(`/members/${member.id}/photo\\?v=`));
+
+  // Only images are accepted.
+  const bad = await fetch(`${base}/members/${member.id}?_method=PUT`, form({ name: 'Photo Person', email: 'photo@thumbtask.local', photo: 'data:text/html;base64,PHNjcmlwdD4=' }));
+  assert.equal(bad.status, 422);
+  assert.match(await bad.text(), /JPEG, PNG or WebP/);
+
+  // Editing without a new photo keeps it; "Remove photo" takes it down.
+  await fetch(`${base}/members/${member.id}?_method=PUT`, form({ name: 'Photo Person', email: 'photo@thumbtask.local', role: 'Tester' }));
+  assert.equal((await fetch(`${base}/members/${member.id}/photo`)).status, 200);
+  await fetch(`${base}/members/${member.id}?_method=PUT`, form({ name: 'Photo Person', email: 'photo@thumbtask.local', removePhoto: '1' }));
+  assert.equal((await fetch(`${base}/members/${member.id}/photo`)).status, 404);
+});

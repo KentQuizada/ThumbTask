@@ -1,0 +1,6 @@
+<%
+// A member as a tiny polaroid: their photo if they uploaded one, otherwise their initials.
+// Params: person ({ id, name, photoAt }), label (optional title)
+const p = locals.person || {};
+const src = photoUrl(p);
+%><span class="avatar<%= src ? ' has-photo' : '' %>" style="--h: <%= hue(p.name || '') %>" title="<%= locals.label || p.name %>"><% if (src) { %><img src="<%= src %>" alt="" loading="lazy" decoding="async"><% } else { %><%= initials(p.name || '') %><% } %></span>

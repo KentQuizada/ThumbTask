@@ -19,7 +19,7 @@
       <dt>Assignee</dt>
       <dd>
         <% if (task.assignee) { %>
-          <span class="person"><span class="avatar" style="--h: <%= hue(task.assignee.name) %>"><%= initials(task.assignee.name) %></span><%= task.assignee.name %> <span class="muted" style="font: .8rem var(--type)">(<%= task.assignee.role %>)</span></span>
+          <span class="person"><%- include('../partials/avatar', { person: task.assignee }) %><%= task.assignee.name %> <span class="muted" style="font: .8rem var(--type)">(<%= task.assignee.role %>)</span></span>
         <% } else { %>Unassigned<% } %>
       </dd>
       <dt>Due date</dt><dd style="<%= isOverdue(task) ? 'color: var(--red-ink)' : '' %>"><%= fmtDate(task.dueDate) || '—' %><%= isOverdue(task) ? ' (overdue!)' : '' %></dd>

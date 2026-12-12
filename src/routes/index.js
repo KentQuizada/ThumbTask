@@ -24,6 +24,7 @@ function createRouter({ dashboard, tasks, members }) {
   router.get('/members', wrap(members.index));
   router.get('/members/new', members.newForm);
   router.post('/members', wrap(members.create));
+  router.get('/members/:id/photo', wrap(members.photo));
   router.get('/members/:id/edit', wrap(members.editForm));
   router.put('/members/:id', wrap(members.update));
   router.delete('/members/:id', wrap(members.destroy));

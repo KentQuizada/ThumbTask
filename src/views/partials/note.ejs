@@ -34,7 +34,7 @@ const restore = { title: task.title, description: task.description || '', status
           <% if (task.dueDate) { %><span class="due <%= overdue ? 'overdue' : '' %>"><%- include('icon', { name: 'calendar' }) %><%= fmtDate(task.dueDate) %></span><% } %>
         </div>
         <% if (assigneeName) { %>
-          <span class="avatar" style="--h: <%= hue(assigneeName) %>" title="<%= assigneeName %>"><%= initials(assigneeName) %></span>
+          <%- include('avatar', { person: task.assignee }) %>
         <% } else { %>
           <span class="avatar empty" title="Unassigned">?</span>
         <% } %>

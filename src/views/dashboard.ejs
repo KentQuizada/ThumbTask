@@ -42,7 +42,7 @@
           <span class="box"></span>
           <a href="/tasks/<%= task.id %>"><%= task.title %></a>
           <span class="badge status-<%= task.status %>"><%= labels.status[task.status] %></span>
-          <% if (task.assignee) { %><span class="avatar" style="--h: <%= hue(task.assignee.name) %>" title="<%= task.assignee.name %>"><%= initials(task.assignee.name) %></span><% } %>
+          <% if (task.assignee) { %><%- include('partials/avatar', { person: task.assignee }) %><% } %>
         </li>
       <% }) %>
     </ul>

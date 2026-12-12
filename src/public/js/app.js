@@ -93,40 +93,110 @@
   });
   syncMotion();
 
-  // ---------- Desk lamp: dims the room, a warm light follows the pointer ----------
-  const lampBtn = $('#lamp');
-  const light = $('.lamp-light');
-  if (lampBtn && light) {
-    let lx = innerWidth * 0.62, ly = innerHeight * 0.38, tx = lx, ty = ly, lampRaf = 0;
-    const paint = () => { light.style.setProperty('--lx', `${lx}px`); light.style.setProperty('--ly', `${ly}px`); };
-    const glide = () => {
-      // The light lags a little behind the pointer, like a real lamp being swung over.
-      lx += (tx - lx) * (reduceMotion ? 1 : 0.16);
-      ly += (ty - ly) * (reduceMotion ? 1 : 0.16);
-      paint();
-      lampRaf = Math.abs(tx - lx) + Math.abs(ty - ly) > 0.5 ? requestAnimationFrame(glide) : 0;
+  // ---------- LED strip lights: the room dims and glows from the edges ----------
+  const ledBtn = $('#led');
+  if (ledBtn) {
+    // The top strip sits under the wooden shelf, so it follows the shelf's height (it wraps on phones).
+    const bar = $('.topbar');
+    const setBar = () => root.style.setProperty('--bar-h', `${bar ? bar.offsetHeight : 64}px`);
+    setBar();
+    if (bar && 'ResizeObserver' in window) new ResizeObserver(setBar).observe(bar);
+    const swatches = $$('[data-led-color]');
+    const syncLed = () => {
+      ledBtn.setAttribute('aria-pressed', String(root.dataset.led === 'on'));
+      const colour = root.dataset.ledColor || 'warm';
+      swatches.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ledColor === colour)));
     };
-    const aim = (x, y) => { tx = x; ty = y; if (!lampRaf && root.dataset.lamp === 'on') lampRaf = requestAnimationFrame(glide); };
-    window.addEventListener('pointermove', (e) => aim(e.clientX, e.clientY), { passive: true });
-    window.addEventListener('pointerdown', (e) => aim(e.clientX, e.clientY), { passive: true });
-    paint();
-    const syncLamp = () => lampBtn.setAttribute('aria-pressed', String(root.dataset.lamp === 'on'));
-    const toggleLamp = () => {
-      const on = root.dataset.lamp !== 'on';
-      if (on) root.dataset.lamp = 'on'; else delete root.dataset.lamp;
-      localStorage.setItem('tt-lamp', on ? 'on' : 'off');
-      syncLamp();
-      if (!reduceMotion) {
-        lampBtn.classList.remove('pulled'); void lampBtn.offsetWidth; lampBtn.classList.add('pulled');
-        if (on) { light.classList.remove('flicker'); void light.offsetWidth; light.classList.add('flicker'); }
-      }
-      announce(on ? 'Desk lamp on' : 'Desk lamp off');
+    let bootTimer = 0;
+    // Switching on (or changing colour) runs the light along the strips from the middle out.
+    const boot = () => {
+      if (reduceMotion) return;
+      root.classList.remove('led-boot'); void root.offsetWidth; root.classList.add('led-boot');
+      clearTimeout(bootTimer);
+      bootTimer = setTimeout(() => root.classList.remove('led-boot'), 1600);
     };
-    lampBtn.addEventListener('click', toggleLamp);
+    const toggleLed = () => {
+      const on = root.dataset.led !== 'on';
+      if (on) root.dataset.led = 'on'; else delete root.dataset.led;
+      localStorage.setItem('tt-led', on ? 'on' : 'off');
+      syncLed();
+      if (on) boot();
+      announce(on ? 'LED lights on' : 'LED lights off');
+    };
+    ledBtn.addEventListener('click', toggleLed);
+    swatches.forEach((b) => b.addEventListener('click', () => {
+      root.dataset.ledColor = b.dataset.ledColor;
+      localStorage.setItem('tt-led-color', b.dataset.ledColor);
+      syncLed();
+      boot();
+      announce(`${b.getAttribute('aria-label')} lights`);
+    }));
     document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) toggleLamp();
+      if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) toggleLed();
     });
-    syncLamp();
+    syncLed();
+  }
+
+  // ---------- Member photo: crop square, shrink, then it develops like a polaroid ----------
+  const photoFile = $('#photo-file');
+  if (photoFile) {
+    const pick = $('#photo-pick');
+    const snap = $('#snap');
+    const shot = $('#photo-preview');
+    const initialsEl = $('#photo-initials');
+    const dataInput = $('#photo-data');
+    const photoError = $('#photo-error');
+    const removeBox = $('#photo-remove');
+    const nameInput = $('input[name="name"]');
+    const caption = $('#snap-name');
+    const SIZE = 480;
+    const initialsOf = (n) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+    const showError = (msg) => { photoError.textContent = msg; photoError.hidden = !msg; };
+    const readImage = async (file) => {
+      try { return await createImageBitmap(file); } catch {
+        const url = URL.createObjectURL(file);
+        return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
+      }
+    };
+    const load = async (file) => {
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return showError('Please choose a JPEG, PNG or WebP picture.');
+      if (file.size > 15e6) return showError('That picture is over 15 MB.');
+      const img = await readImage(file);
+      if (!img) return showError('That picture could not be read.');
+      showError('');
+      // Centre square crop, at most 480 px, as JPEG: about 60 KB to upload.
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = Math.min(SIZE, side);
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL('image/jpeg', 0.85);
+      dataInput.value = url;
+      if (removeBox) { removeBox.checked = false; snap.classList.remove('removing'); }
+      shot.src = url;
+      shot.hidden = false;
+      const pickLabel = $('label[for="photo-file"]');
+      if (pickLabel) pickLabel.lastChild.textContent = 'Change photo';
+      initialsEl.hidden = true;
+      if (!reduceMotion) { snap.classList.remove('eject'); void snap.offsetWidth; snap.classList.add('eject'); }
+      announce('Photo ready. Save to pin it up.');
+    };
+    photoFile.addEventListener('change', () => load(photoFile.files[0]));
+    snap.addEventListener('click', () => photoFile.click());
+    ['dragenter', 'dragover'].forEach((t) => pick.addEventListener(t, (e) => { e.preventDefault(); pick.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach((t) => pick.addEventListener(t, (e) => { e.preventDefault(); pick.classList.remove('dragover'); }));
+    pick.addEventListener('drop', (e) => load(e.dataTransfer.files[0]));
+    if (removeBox) removeBox.addEventListener('change', () => {
+      snap.classList.toggle('removing', removeBox.checked);
+      if (removeBox.checked) dataInput.value = '';
+    });
+    if (nameInput) nameInput.addEventListener('input', () => {
+      caption.textContent = nameInput.value.trim() || 'Your name';
+      initialsEl.textContent = initialsOf(nameInput.value);
+    });
   }
 
   // ---------- Task form: live note preview ----------
@@ -186,6 +256,21 @@
       if (titleSpan) titleSpan.textContent = waitText;
       else chip.lastChild.textContent = ` ${waitText}`;
       chip.hidden = !waitText;
+
+      // The assignee's tiny polaroid: their photo, or their initials.
+      const who = form.elements.assignee && form.elements.assignee.selectedOptions[0];
+      const avatar = $('.avatar', paper);
+      if (avatar && who) {
+        const key = who.value ? `${who.value}|${who.dataset.photo || ''}` : '';
+        if (avatar.dataset.key !== key) {
+          avatar.dataset.key = key;
+          avatar.className = `avatar${who.value ? '' : ' empty'}${who.dataset.photo ? ' has-photo' : ''}`;
+          avatar.title = who.value ? who.textContent : 'Unassigned';
+          avatar.style.setProperty('--h', who.dataset.hue || 20);
+          avatar.textContent = who.value ? (who.dataset.photo ? '' : who.dataset.initials) : '?';
+          if (who.dataset.photo) { const i = new Image(); i.alt = ''; i.src = who.dataset.photo; avatar.append(i); }
+        }
+      }
 
       const prio = $('.prio', paper);
       const level = fd.get('priority') || 'medium';

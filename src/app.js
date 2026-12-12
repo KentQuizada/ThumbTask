@@ -42,7 +42,8 @@ function createApp(config, { logger = console } = {}) {
   app.set('views', path.join(__dirname, 'views'));
   app.disable('x-powered-by');
 
-  app.use(express.urlencoded({ extended: false }));
+  // Member photos arrive as base64 in the form body, so allow more than the 100 KB default.
+  app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(express.json());
   app.use(methodOverride('_method'));
   app.use(express.static(path.join(__dirname, 'public')));
@@ -63,6 +64,8 @@ function createApp(config, { logger = console } = {}) {
   // UI helpers: avatar initials, a stable colour per name, and overdue detection.
   app.locals.initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   app.locals.hue = (name = '') => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  // A member's photo URL changes whenever the photo does, so browsers can cache it forever.
+  app.locals.photoUrl = (m) => (m && m.id && m.photoAt ? `/members/${m.id}/photo?v=${new Date(m.photoAt).getTime().toString(36)}` : null);
   // How a note looks on the cork board. Tasks saved before these fields existed
   // get a paper, pin and tilt derived from their id, so they stay the same on every load.
   const { PAPERS, PINS } = require('./models/Task');

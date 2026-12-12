@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Team Members</h1>
-    <p class="sub">Click a name to see that person's tasks.</p>
+    <p class="sub">Click a name to see that person's tasks. Edit a member to pin up their photo.</p>
   </div>
   <a class="btn primary" href="/members/new"><%- include('../partials/icon', { name: 'plus' }) %>New member</a>
 </div>
@@ -13,7 +13,8 @@
   <% members.forEach((m, i) => { %>
     <article class="polaroid reveal">
       <% if (i % 2) { %><span class="tape"></span><% } else { %><span class="pin pin-<%= ['red', 'blue', 'green', 'yellow'][i % 4] %>"></span><% } %>
-      <div class="photo" style="--h: <%= hue(m.name) %>"><span><%= initials(m.name) %></span></div>
+      <% const src = photoUrl(m); %>
+      <div class="photo<%= src ? ' has-photo' : '' %>" style="--h: <%= hue(m.name) %>"><% if (src) { %><img src="<%= src %>" alt="Photo of <%= m.name %>" decoding="async"><% } else { %><span><%= initials(m.name) %></span><% } %></div>
       <a class="name" href="/tasks?assignee=<%= m.id %>"><%= m.name %></a>
       <div class="role"><%= m.role %></div>
       <div class="email"><%= m.email %></div>

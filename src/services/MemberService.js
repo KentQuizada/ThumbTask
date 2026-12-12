@@ -2,6 +2,9 @@ const { EVENTS } = require('../events/TaskEventBus');
 const ValidationError = require('../utils/ValidationError');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The browser crops and shrinks the photo to a 480 px JPEG (about 60 KB) before upload.
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const PHOTO_MAX = 600000; // characters of base64, about 440 KB
 
 class MemberService {
   constructor({ memberRepository, taskRepository, eventBus }) {
@@ -19,6 +22,13 @@ class MemberService {
 
   get(id) {
     return this.members.findById(id);
+  }
+
+  /** The member's photo as { type, data: Buffer }, or null. */
+  async photo(id) {
+    const url = await this.members.getPhoto(id);
+    const match = url && /^data:(image\/[a-z]+);base64,(.+)$/.exec(url);
+    return match ? { type: match[1], data: Buffer.from(match[2], 'base64') } : null;
   }
 
   async create(input) {
@@ -54,8 +64,16 @@ class MemberService {
       const existing = await this.members.findByEmail(email);
       if (existing && existing.id !== currentId) errors.email = 'Email is already used by another member';
     }
+    const data = { name, email, role };
+    const photo = String(input.photo || '').trim();
+    if (photo) {
+      if (photo.length > PHOTO_MAX || !PHOTO_RE.test(photo)) errors.photo = 'The photo must be a JPEG, PNG or WebP image under 400 KB';
+      else Object.assign(data, { photo, photoAt: new Date() });
+    } else if (input.removePhoto) {
+      Object.assign(data, { photo: null, photoAt: null });
+    }
     if (Object.keys(errors).length) throw new ValidationError(errors);
-    return { name, email, role };
+    return data;
   }
 }
 

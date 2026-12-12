@@ -37,6 +37,14 @@ function createMemberController({ memberService }) {
       }
     },
 
+    async photo(req, res, next) {
+      const photo = await memberService.photo(req.params.id);
+      if (!photo) return next();
+      // The URL carries ?v=<photoAt>, so a new photo gets a new URL and this one can be cached for good.
+      res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      res.type(photo.type).send(photo.data);
+    },
+
     async destroy(req, res) {
       await memberService.remove(req.params.id);
       res.redirect('/members?msg=deleted');
