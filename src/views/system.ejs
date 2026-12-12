@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>System Info</h1>
+    <p class="sub">The container that served this page. Its hostname is the container ID in <code>docker ps</code>.</p>
+  </div>
+</div>
+<% const connected = info.database === 'connected' || info.driver === 'memory'; %>
+<section class="label-card reveal">
+  <span class="pin pin-yellow"></span>
+  <span class="big-stamp <%= connected ? '' : 'off' %>"><%= info.database === 'connected' ? 'DB connected' : info.database %></span>
+  <h2>Shipping label</h2>
+  <dl>
+    <dt>Container hostname</dt><dd><%= info.hostname %></dd>
+    <dt>Database</dt><dd><%= info.database %></dd>
+    <dt>Repository driver</dt><dd><%= info.driver %></dd>
+    <dt>Node.js</dt><dd><%= info.node %></dd>
+    <dt>NODE_ENV</dt><dd><%= info.env %></dd>
+    <dt>Internal port</dt><dd><%= info.port %> (published as 8080 on the host)</dd>
+    <dt>Uptime</dt><dd><span data-uptime="<%= info.uptime %>"><%= info.uptime %></span> s</dd>
+    <dt>Health check</dt><dd><a href="/health">/health</a> (Docker checks it every 15 s)</dd>
+  </dl>
+</section>
+<%- include('partials/footer') %>

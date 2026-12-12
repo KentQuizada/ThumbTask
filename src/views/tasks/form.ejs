@@ -1,0 +1,80 @@
+<%- include('../partials/header') %>
+<%
+  const assigneeId = task.assignee && typeof task.assignee === 'object' ? task.assignee.id : task.assignee;
+  const look = noteLook(task);
+  const previewTask = { ...task, id: task.id || 'preview', title: task.title || 'Your note title', assignee: members.find((m) => m.id === assigneeId) || null, paper: look.paper, pin: look.pin };
+%>
+<a class="back" href="<%= task.id ? `/tasks/${task.id}` : '/board' %>">← Back</a>
+<div class="form-wrap">
+  <section class="index-card form-card reveal">
+    <span class="pin pin-green"></span>
+    <h1><%= title %></h1>
+    <form method="POST" action="<%= action %><%= method !== 'POST' ? `?_method=${method}` : '' %>" novalidate data-preview>
+      <label>Title *
+        <input name="title" value="<%= task.title || '' %>" maxlength="120" required autofocus>
+        <% if (errors.title) { %><span class="error"><%= errors.title %></span><% } %>
+      </label>
+      <label>Description
+        <textarea name="description" rows="3"><%= task.description || '' %></textarea>
+      </label>
+      <div class="row">
+        <label>Status
+          <select name="status">
+            <% statuses.forEach(s => { %><option value="<%= s %>" <%= task.status === s ? 'selected' : '' %>><%= labels.status[s] %></option><% }) %>
+          </select>
+          <% if (errors.status) { %><span class="error"><%= errors.status %></span><% } %>
+        </label>
+        <label>Priority
+          <select name="priority">
+            <% priorities.forEach(p => { %><option value="<%= p %>" <%= task.priority === p ? 'selected' : '' %>><%= labels.priority[p] %></option><% }) %>
+          </select>
+          <% if (errors.priority) { %><span class="error"><%= errors.priority %></span><% } %>
+        </label>
+      </div>
+      <div class="row">
+        <label>Assignee
+          <select name="assignee">
+            <option value="">Unassigned</option>
+            <% members.forEach(m => { %><option value="<%= m.id %>" <%= assigneeId === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %>
+          </select>
+          <% if (errors.assignee) { %><span class="error"><%= errors.assignee %></span><% } %>
+        </label>
+        <label>Due date
+          <input type="date" name="dueDate" value="<%= task.dueDate ? fmtDate(task.dueDate) : '' %>">
+          <% if (errors.dueDate) { %><span class="error"><%= errors.dueDate %></span><% } %>
+        </label>
+      </div>
+      <label>Tag
+        <input name="tag" value="<%= task.tag || '' %>" maxlength="24" placeholder="e.g. docker, docs, testing">
+        <% if (errors.tag) { %><span class="error"><%= errors.tag %></span><% } %>
+      </label>
+      <fieldset>
+        <legend>Paper</legend>
+        <div class="picker">
+          <% papers.forEach(p => { %>
+            <label><input type="radio" name="paper" value="<%= p %>" <%= look.paper === p ? 'checked' : '' %>><span><span class="sw paper paper-<%= p %>"></span><%= paperLabels[p] %></span></label>
+          <% }) %>
+        </div>
+        <% if (errors.paper) { %><span class="error"><%= errors.paper %></span><% } %>
+      </fieldset>
+      <fieldset>
+        <legend>Pin</legend>
+        <div class="picker">
+          <% pins.forEach(p => { %>
+            <label><input type="radio" name="pin" value="<%= p %>" <%= look.pin === p ? 'checked' : '' %>><span><span class="pin-sw"><% if (p === 'tape') { %><span class="tape"></span><% } else { %><span class="pin pin-<%= p %>"></span><% } %></span><%= pinLabels[p] %></span></label>
+          <% }) %>
+        </div>
+        <% if (errors.pin) { %><span class="error"><%= errors.pin %></span><% } %>
+      </fieldset>
+      <div class="form-actions">
+        <button class="btn primary"><%- include('../partials/icon', { name: 'check' }) %>Pin it</button>
+        <a class="btn ghost" href="<%= task.id ? `/tasks/${task.id}` : '/board' %>">Cancel</a>
+      </div>
+    </form>
+  </section>
+  <div class="reveal" style="--i: 2; position: sticky; top: 110px">
+    <p class="preview-label">Live preview</p>
+    <div id="preview-holder"><%- include('../partials/note', { task: previewTask, i: 0, tools: false, focusable: false }) %></div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,155 @@
+// Run with: npm test
+// Uses REPOSITORY_DRIVER=memory, so no database is needed.
+// This works only because of the Repository pattern.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { createApp } = require('../src/app');
+const { createRepositories } = require('../src/repositories');
+const { TaskEventBus, EVENTS } = require('../src/events/TaskEventBus');
+const TaskService = require('../src/services/TaskService');
+const ValidationError = require('../src/utils/ValidationError');
+
+const silent = { log() {}, error() {} };
+const config = { env: 'test', port: 0, appName: 'TaskFlow', repositoryDriver: 'memory' };
+let server, base, ctx;
+
+before(async () => {
+  ctx = createApp(config, { logger: silent });
+  server = ctx.app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+
+const form = (data) => ({ method: 'POST', body: new URLSearchParams(data), redirect: 'manual' });
+const tick = () => new Promise((r) => setImmediate(r));
+
+// ---- Repository pattern -------------------------------------------------
+
+test('memory repositories implement the same contract as mongo ones', () => {
+  const mongo = createRepositories('mongo');
+  const memory = createRepositories('memory');
+  for (const key of ['tasks', 'members', 'activities']) {
+    for (const method of ['findAll', 'create', 'count']) {
+      assert.equal(typeof mongo[key][method], 'function', `mongo.${key}.${method}`);
+      assert.equal(typeof memory[key][method], 'function', `memory.${key}.${method}`);
+    }
+  }
+  assert.throws(() => createRepositories('oracle'), /Unknown REPOSITORY_DRIVER/);
+});
+
+test('TaskService works with any repository (dependency injection)', async () => {
+  const repos = createRepositories('memory');
+  const service = new TaskService({ taskRepository: repos.tasks, memberRepository: repos.members, eventBus: new TaskEventBus() });
+  const task = await service.create({ title: 'Injected', priority: 'high' });
+  assert.equal(task.status, 'todo');
+  assert.equal((await service.list({ priority: 'high' })).length, 1);
+  await assert.rejects(service.create({ title: '' }), ValidationError);
+});
+
+// ---- Observer pattern ---------------------------------------------------
+
+test('status change notifies observers and writes the activity log', async () => {
+  const bus = new TaskEventBus();
+  const seen = [];
+  bus.subscribe({ name: 'spy', handles: { [EVENTS.TASK_STATUS_CHANGED]: (p) => seen.push(`${p.from}->${p.to}`) } });
+  const repos = createRepositories('memory');
+  const service = new TaskService({ taskRepository: repos.tasks, memberRepository: repos.members, eventBus: bus });
+  const t = await service.create({ title: 'Observe me' });
+  await service.changeStatus(t.id, 'in_progress');
+  await service.changeStatus(t.id, 'done');
+  assert.deepEqual(seen, ['todo->in_progress', 'in_progress->done']);
+});
+
+// ---- HTTP / MVC ---------------------------------------------------------
+
+test('health endpoint responds', async () => {
+  const res = await fetch(`${base}/health`);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).status, 'ok');
+});
+
+test('full CRUD flow through the web UI', async () => {
+  // create member
+  let res = await fetch(`${base}/members`, form({ name: 'Dana Lim', email: 'dana@example.com', role: 'Dev' }));
+  assert.equal(res.status, 302);
+  const member = (await ctx.repositories.members.findAll())[0];
+
+  // create task
+  res = await fetch(`${base}/tasks`, form({ title: 'Containerize app', priority: 'high', status: 'todo', assignee: member.id, dueDate: '2026-12-20' }));
+  assert.equal(res.status, 302);
+  const location = res.headers.get('location');
+  const id = location.split('/')[2].split('?')[0];
+
+  // read
+  res = await fetch(`${base}/tasks/${id}`);
+  let html = await res.text();
+  assert.match(html, /Containerize app/);
+  assert.match(html, /Dana Lim/);
+
+  // list + filter
+  html = await (await fetch(`${base}/tasks?priority=high&search=contain`)).text();
+  assert.match(html, /Containerize app/);
+  html = await (await fetch(`${base}/tasks?priority=low`)).text();
+  assert.doesNotMatch(html, /Containerize app/);
+
+  // update via method-override PUT
+  res = await fetch(`${base}/tasks/${id}?_method=PUT`, form({ title: 'Containerize the app', priority: 'medium', status: 'in_progress', assignee: member.id }));
+  assert.equal(res.status, 302);
+  assert.equal((await ctx.repositories.tasks.findById(id)).status, 'in_progress');
+
+  // status PATCH
+  res = await fetch(`${base}/tasks/${id}/status?_method=PATCH`, form({ status: 'done' }));
+  assert.equal(res.status, 302);
+
+  // board + dashboard + activity + system render
+  for (const path of ['/', '/board', '/activity', '/system', '/members', '/tasks/new', `/tasks/${id}/edit`, `/members/${member.id}/edit`]) {
+    const r = await fetch(base + path);
+    assert.equal(r.status, 200, path);
+  }
+
+  await tick();
+  html = await (await fetch(`${base}/activity`)).text();
+  assert.match(html, /moved from In Progress to Done/);
+  assert.match(html, /Dana Lim joined the team/);
+
+  // delete member -> task becomes unassigned
+  await fetch(`${base}/members/${member.id}?_method=DELETE`, form({}));
+  assert.equal((await ctx.repositories.tasks.findById(id)).assignee, null);
+
+  // delete task
+  res = await fetch(`${base}/tasks/${id}?_method=DELETE`, form({}));
+  assert.equal(res.status, 302);
+  assert.equal(await ctx.repositories.tasks.findById(id), null);
+});
+
+test('notes keep their paper, pin and tag; bad values are rejected', async () => {
+  let res = await fetch(`${base}/tasks`, form({ title: 'Kraft note', paper: 'kraft', pin: 'tape', tag: 'docs' }));
+  assert.equal(res.status, 302);
+  const id = res.headers.get('location').split('/')[2].split('?')[0];
+  const saved = await ctx.repositories.tasks.findById(id);
+  assert.deepEqual([saved.paper, saved.pin, saved.tag], ['kraft', 'tape', 'docs']);
+
+  const html = await (await fetch(`${base}/board`)).text();
+  assert.match(html, /paper-kraft/);
+  assert.match(html, /Kraft note/);
+  assert.match(await (await fetch(`${base}/tasks?search=docs`)).text(), /Kraft note/); // search covers tags
+
+  res = await fetch(`${base}/tasks`, form({ title: 'Bad paper', paper: 'glass' }));
+  assert.equal(res.status, 422);
+  res = await fetch(`${base}/tasks`, form({ title: 'Bad pin', pin: 'purple' }));
+  assert.equal(res.status, 422);
+});
+
+test('validation errors re-render the form with 422', async () => {
+  let res = await fetch(`${base}/tasks`, form({ title: '' }));
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Title is required/);
+  res = await fetch(`${base}/members`, form({ name: 'X', email: 'not-an-email' }));
+  assert.equal(res.status, 422);
+});
+
+test('unknown pages and ids return 404', async () => {
+  assert.equal((await fetch(`${base}/nope`)).status, 404);
+  assert.equal((await fetch(`${base}/tasks/doesnotexist`)).status, 404);
+});

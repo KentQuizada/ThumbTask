@@ -1,0 +1,42 @@
+<%
+// One note on the cork board. Used by the board, the task page and the form preview.
+// Params: task, i (stagger index), tools (show edit/delete buttons), focusable
+const look = noteLook(task);
+const overdue = isOverdue(task);
+const assigneeName = task.assignee && task.assignee.name;
+const prioMarks = { high: '!!!', medium: '!!', low: '!' };
+const restore = { title: task.title, description: task.description || '', status: task.status, priority: task.priority, dueDate: task.dueDate ? fmtDate(task.dueDate) : '', assignee: task.assignee && task.assignee.id ? task.assignee.id : '', tag: task.tag || '', paper: look.paper, pin: look.pin };
+%><article class="note" <% if (locals.focusable !== false) { %>tabindex="0"<% } %>
+  data-id="<%= task.id %>" data-status="<%= task.status %>" data-paper="<%= look.paper %>"
+  data-search="<%= [task.title, task.tag, task.description, assigneeName].filter(Boolean).join(' ').toLowerCase() %>"
+  data-restore="<%= JSON.stringify(restore) %>"
+  style="--tilt: <%= look.tilt %>deg; --i: <%= locals.i || 0 %>"
+  aria-label="<%= task.title %>, <%= labels.status[task.status] %>, <%= labels.priority[task.priority] %> priority<%= overdue ? ', overdue' : '' %>">
+  <% if (look.pin === 'tape') { %><span class="tape"></span><% } else { %><span class="pin pin-<%= look.pin %>"></span><% } %>
+  <div class="swing">
+    <div class="paper paper-<%= look.paper %>">
+      <% if (locals.tools) { %>
+        <div class="note-tools">
+          <a href="/tasks/<%= task.id %>/edit" title="Edit note" aria-label="Edit <%= task.title %>" draggable="false"><%- include('icon', { name: 'edit' }) %></a>
+          <button type="button" class="note-delete" title="Delete note" aria-label="Delete <%= task.title %>"><%- include('icon', { name: 'trash' }) %></button>
+        </div>
+      <% } %>
+      <% if (overdue) { %><span class="overdue-flag">Overdue!</span><% } %>
+      <% if (task.tag) { %><span class="note-tag" style="--tc: hsl(<%= hue(task.tag) %> 60% 70%)"><%= task.tag %></span><% } %>
+      <h3 class="note-title"><a href="/tasks/<%= task.id %>" draggable="false" style="color: inherit; text-decoration: none"><span><%= task.title %></span></a></h3>
+      <% if (task.description) { %><p class="note-desc"><%= task.description %></p><% } %>
+      <div class="note-foot">
+        <div class="left">
+          <span class="prio prio-<%= task.priority %>" title="<%= labels.priority[task.priority] %> priority"><%= prioMarks[task.priority] %></span>
+          <% if (task.dueDate) { %><span class="due <%= overdue ? 'overdue' : '' %>"><%- include('icon', { name: 'calendar' }) %><%= fmtDate(task.dueDate) %></span><% } %>
+        </div>
+        <% if (assigneeName) { %>
+          <span class="avatar" style="--h: <%= hue(assigneeName) %>" title="<%= assigneeName %>"><%= initials(assigneeName) %></span>
+        <% } else { %>
+          <span class="avatar empty" title="Unassigned">?</span>
+        <% } %>
+      </div>
+      <span class="stamp" aria-hidden="true">Done</span>
+    </div>
+  </div>
+</article>

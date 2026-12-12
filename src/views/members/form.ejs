@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<a class="back" href="/members">← All members</a>
+<section class="index-card form-card reveal" style="max-width: 640px">
+  <span class="pin pin-blue"></span>
+  <h1><%= title %></h1>
+  <form method="POST" action="<%= action %><%= method !== 'POST' ? `?_method=${method}` : '' %>" novalidate>
+    <label>Name *
+      <input name="name" value="<%= member.name || '' %>" required autofocus>
+      <% if (errors.name) { %><span class="error"><%= errors.name %></span><% } %>
+    </label>
+    <label>Email *
+      <input type="email" name="email" value="<%= member.email || '' %>" required>
+      <% if (errors.email) { %><span class="error"><%= errors.email %></span><% } %>
+    </label>
+    <label>Role
+      <input name="role" value="<%= member.role || '' %>" placeholder="e.g. Developer">
+    </label>
+    <div class="form-actions">
+      <button class="btn primary"><%- include('../partials/icon', { name: 'check' }) %>Save</button>
+      <a class="btn ghost" href="/members">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

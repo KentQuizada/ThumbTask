@@ -1,0 +1,22 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Activity Log</h1>
+    <p class="sub">Printed automatically by the ActivityLogObserver (Observer pattern).</p>
+  </div>
+</div>
+<section class="receipt reveal">
+  <span class="tape"></span>
+  <h2><%= appName %> · Activity</h2>
+  <div class="meta">TaskService and MemberService publish events on the TaskEventBus.<br>The ActivityLogObserver writes each one here.</div>
+  <hr>
+  <% if (!activities.length) { %><p class="muted" style="text-align:center">No activity yet.</p><% } %>
+  <ul>
+    <% activities.forEach(a => { %>
+      <li><span class="t"><%= fmtDateTime(a.createdAt) %></span><span><span class="kind kind-<%= a.type %>"><%= a.type.toUpperCase() %></span><%= a.message %></span></li>
+    <% }) %>
+  </ul>
+  <hr>
+  <div class="total"><span>ENTRIES</span><span><%= activities.length %></span></div>
+</section>
+<%- include('partials/footer') %>

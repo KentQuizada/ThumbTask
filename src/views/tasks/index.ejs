@@ -1,0 +1,65 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Tasks</h1>
+    <p class="sub">Every note on the board, as a list.</p>
+  </div>
+  <a class="btn primary" href="/tasks/new"><%- include('../partials/icon', { name: 'plus' }) %>New note</a>
+</div>
+
+<form class="kraft-strip reveal" method="GET" action="/tasks">
+  <input class="grow" type="search" name="search" placeholder="Search title or tag…" value="<%= filters.search %>" aria-label="Search by title or tag">
+  <select name="status" aria-label="Status">
+    <option value="">All statuses</option>
+    <% statuses.forEach(s => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= labels.status[s] %></option><% }) %>
+  </select>
+  <select name="priority" aria-label="Priority">
+    <option value="">All priorities</option>
+    <% priorities.forEach(p => { %><option value="<%= p %>" <%= filters.priority === p ? 'selected' : '' %>><%= labels.priority[p] %></option><% }) %>
+  </select>
+  <select name="assignee" aria-label="Assignee">
+    <option value="">Anyone</option>
+    <option value="unassigned" <%= filters.assignee === 'unassigned' ? 'selected' : '' %>>Unassigned</option>
+    <% members.forEach(m => { %><option value="<%= m.id %>" <%= filters.assignee === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %>
+  </select>
+  <button class="btn">Filter</button>
+  <a class="btn ghost" href="/tasks">Reset</a>
+</form>
+
+<section class="sheet reveal" style="--i: 1">
+  <span class="pin pin-red"></span>
+  <% if (!tasks.length) { %>
+    <p class="empty-note">No tasks match. <a href="/tasks/new">Pin a new one</a>.</p>
+  <% } else { %>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Title</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th></th></tr></thead>
+    <tbody>
+    <% tasks.forEach(task => { const look = noteLook(task); %>
+      <tr class="<%= task.status === 'done' ? 'done-row' : '' %>">
+        <td><span class="swatch-dot paper-<%= look.paper %>" title="<%= paperLabels[look.paper] %>"></span><a class="title" href="/tasks/<%= task.id %>"><%= task.title %></a><% if (task.tag) { %> <span class="note-tag" style="--tc: hsl(<%= hue(task.tag) %> 60% 70%); display:inline-block; vertical-align: 2px"><%= task.tag %></span><% } %></td>
+        <td><span class="badge status-<%= task.status %>"><%= labels.status[task.status] %></span></td>
+        <td><span class="badge priority-<%= task.priority %>"><%= labels.priority[task.priority] %></span></td>
+        <td>
+          <% if (task.assignee) { %>
+            <span class="person"><span class="avatar" style="--h: <%= hue(task.assignee.name) %>"><%= initials(task.assignee.name) %></span><span class="mono"><%= task.assignee.name %></span></span>
+          <% } else { %><span class="mono muted">Unassigned</span><% } %>
+        </td>
+        <td class="mono <%= isOverdue(task) ? 'overdue' : '' %>"><%= fmtDate(task.dueDate) || '—' %><%= isOverdue(task) ? ' !' : '' %></td>
+        <td>
+          <div class="actions">
+            <a class="btn tiny" href="/tasks/<%= task.id %>/edit">Edit</a>
+            <form method="POST" action="/tasks/<%= task.id %>?_method=DELETE" onsubmit="return confirm('Delete this task?')">
+              <button class="btn tiny danger">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <p class="mono muted" style="margin:0; font: .8rem/30px var(--type)"><%= tasks.length %> task(s)</p>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

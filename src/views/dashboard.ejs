@@ -1,0 +1,67 @@
+<%- include('partials/header') %>
+<% const pct = (n) => (stats.total ? (n / stats.total) * 100 : 0); %>
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="sub">Where the team's work stands right now.</p>
+  </div>
+  <div class="tools">
+    <a class="btn" href="/board"><%- include('partials/icon', { name: 'board' }) %>Open the board</a>
+    <a class="btn primary" href="/tasks/new"><%- include('partials/icon', { name: 'plus' }) %>New note</a>
+  </div>
+</div>
+
+<section class="stats" data-stagger>
+  <% [['total', 'Total tasks', 'red'], ['todo', 'To Do', 'blue'], ['inProgress', 'In Progress', 'yellow'], ['done', 'Done', 'green'], ['high', 'High priority', 'red']].forEach(([key, label, pin]) => { %>
+    <div class="stat reveal"><span class="pin pin-<%= pin %>"></span><span class="num" data-count="<%= stats[key] %>"><%= stats[key] %></span><span class="lbl"><%= label %></span></div>
+  <% }) %>
+</section>
+
+<section class="index-card progress-note reveal" style="--i: 6">
+  <span class="tape"></span>
+  <div class="pct"><span data-count="<%= stats.completion %>"><%= stats.completion %></span>%</div>
+  <div class="body">
+    <h2 style="margin:0 0 .3rem">Completion: <%= stats.done %> of <%= stats.total %> done</h2>
+    <div class="marker-bar" aria-label="Task breakdown">
+      <div class="seg done" style="--w: <%= pct(stats.done) %>%"></div>
+      <div class="seg in_progress" style="--w: <%= pct(stats.inProgress) %>%"></div>
+      <div class="seg todo" style="--w: <%= pct(stats.todo) %>%"></div>
+    </div>
+    <div class="legend"><span><i style="background:#43a047"></i>Done</span><span><i style="background:#fb8c00"></i>In Progress</span><span><i style="background:#90a4ae"></i>To Do</span></div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="sheet reveal tilt-l" style="--i: 7">
+    <span class="pin pin-blue"></span>
+    <h2>Recent tasks</h2>
+    <% if (!recentTasks.length) { %><p class="muted">No tasks yet.</p><% } %>
+    <ul class="checklist">
+      <% recentTasks.forEach(task => { %>
+        <li class="<%= task.status === 'done' ? 'done' : '' %>">
+          <span class="box"></span>
+          <a href="/tasks/<%= task.id %>"><%= task.title %></a>
+          <span class="badge status-<%= task.status %>"><%= labels.status[task.status] %></span>
+          <% if (task.assignee) { %><span class="avatar" style="--h: <%= hue(task.assignee.name) %>" title="<%= task.assignee.name %>"><%= initials(task.assignee.name) %></span><% } %>
+        </li>
+      <% }) %>
+    </ul>
+    <a class="link" href="/tasks">See every task →</a>
+  </section>
+
+  <section class="receipt reveal tilt-r" style="--i: 8; margin-top: 0">
+    <span class="tape"></span>
+    <h2>Activity</h2>
+    <div class="meta">Recorded by the Observer pattern</div>
+    <hr>
+    <% if (!activities.length) { %><p class="muted">No activity yet.</p><% } %>
+    <ul>
+      <% activities.forEach(a => { %>
+        <li><span class="t"><%= fmtDateTime(a.createdAt) %></span><span><span class="kind kind-<%= a.type %>"><%= a.type.toUpperCase() %></span><%= a.message %></span></li>
+      <% }) %>
+    </ul>
+    <hr>
+    <a class="link" href="/activity">Full activity log →</a>
+  </section>
+</div>
+<%- include('partials/footer') %>

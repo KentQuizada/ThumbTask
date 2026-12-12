@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Team Members</h1>
+    <p class="sub">Click a name to see that person's tasks.</p>
+  </div>
+  <a class="btn primary" href="/members/new"><%- include('../partials/icon', { name: 'plus' }) %>New member</a>
+</div>
+<% if (!members.length) { %>
+  <div class="index-card reveal" style="max-width: 420px"><span class="pin pin-red"></span><p class="empty-note">No members yet. <a href="/members/new">Add one</a>.</p></div>
+<% } else { %>
+<div class="polaroids" data-stagger>
+  <% members.forEach((m, i) => { %>
+    <article class="polaroid reveal">
+      <% if (i % 2) { %><span class="tape"></span><% } else { %><span class="pin pin-<%= ['red', 'blue', 'green', 'yellow'][i % 4] %>"></span><% } %>
+      <div class="photo" style="--h: <%= hue(m.name) %>"><span><%= initials(m.name) %></span></div>
+      <a class="name" href="/tasks?assignee=<%= m.id %>"><%= m.name %></a>
+      <div class="role"><%= m.role %></div>
+      <div class="email"><%= m.email %></div>
+      <div class="open"><%= m.openTasks %> open task<%= m.openTasks === 1 ? '' : 's' %></div>
+      <div class="actions">
+        <a class="btn tiny" href="/members/<%= m.id %>/edit">Edit</a>
+        <form method="POST" action="/members/<%= m.id %>?_method=DELETE" onsubmit="return confirm('Remove this member? Their tasks become unassigned.')">
+          <button class="btn tiny danger">Remove</button>
+        </form>
+      </div>
+    </article>
+  <% }) %>
+</div>
+<% } %>
+<%- include('../partials/footer') %>

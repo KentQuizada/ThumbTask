@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+<a class="back" href="/board">← Back to the board</a>
+<div class="detail-wrap">
+  <section class="index-card reveal">
+    <span class="pin pin-red"></span>
+    <div class="title-row">
+      <h1><%= task.title %></h1>
+      <div class="actions">
+        <a class="btn" href="/tasks/<%= task.id %>/edit"><%- include('../partials/icon', { name: 'edit' }) %>Edit</a>
+        <form method="POST" action="/tasks/<%= task.id %>?_method=DELETE" onsubmit="return confirm('Delete this task?')">
+          <button class="btn danger"><%- include('../partials/icon', { name: 'trash' }) %>Delete</button>
+        </form>
+      </div>
+    </div>
+    <p class="description"><%= task.description || 'No description.' %></p>
+    <dl class="props">
+      <dt>Status</dt><dd><span class="badge status-<%= task.status %>"><%= labels.status[task.status] %></span></dd>
+      <dt>Priority</dt><dd><span class="badge priority-<%= task.priority %>"><%= labels.priority[task.priority] %></span></dd>
+      <dt>Assignee</dt>
+      <dd>
+        <% if (task.assignee) { %>
+          <span class="person"><span class="avatar" style="--h: <%= hue(task.assignee.name) %>"><%= initials(task.assignee.name) %></span><%= task.assignee.name %> <span class="muted" style="font: .8rem var(--type)">(<%= task.assignee.role %>)</span></span>
+        <% } else { %>Unassigned<% } %>
+      </dd>
+      <dt>Due date</dt><dd style="<%= isOverdue(task) ? 'color: var(--red-ink)' : '' %>"><%= fmtDate(task.dueDate) || '—' %><%= isOverdue(task) ? ' (overdue!)' : '' %></dd>
+      <dt>Tag</dt><dd><%= task.tag || '—' %></dd>
+      <dt>Created</dt><dd><%= fmtDateTime(task.createdAt) %></dd>
+      <dt>Last updated</dt><dd><%= fmtDateTime(task.updatedAt) %></dd>
+      <dt>ID</dt><dd><code><%= task.id %></code></dd>
+    </dl>
+    <form method="POST" action="/tasks/<%= task.id %>/status?_method=PATCH" class="status-switch">
+      <span>Move to:</span>
+      <% statuses.filter(s => s !== task.status).forEach(s => { %>
+        <button class="btn" name="status" value="<%= s %>"><%= labels.status[s] %></button>
+      <% }) %>
+    </form>
+  </section>
+  <div class="reveal" style="--i: 2">
+    <p class="preview-label">How it looks on the board</p>
+    <%- include('../partials/note', { task, i: 0, tools: false, focusable: false }) %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

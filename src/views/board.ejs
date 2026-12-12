@@ -1,0 +1,34 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Task Board</h1>
+    <p class="sub">Drag a note to move it. Hover to make it swing.</p>
+  </div>
+  <div class="tools">
+    <button type="button" class="btn" id="undo" disabled title="Undo (Ctrl+Z)"><%- include('partials/icon', { name: 'back' }) %>Undo <kbd>Ctrl+Z</kbd></button>
+    <a class="btn primary" href="/tasks/new"><%- include('partials/icon', { name: 'plus' }) %>New note</a>
+  </div>
+</div>
+
+<div class="board-bar">
+  <label class="search-strip"><%- include('partials/icon', { name: 'search' }) %>
+    <input type="search" id="board-search" placeholder="Search notes, tags, people…" aria-label="Search notes" autocomplete="off">
+    <span class="search-count" id="search-count"></span>
+  </label>
+  <span class="hint">Keyboard: <kbd>Tab</kbd> to a note, <kbd>←</kbd> <kbd>→</kbd> to move it, <kbd>Del</kbd> to delete</span>
+</div>
+
+<div class="board-frame">
+  <div class="board" id="board">
+    <% let n = 0; columns.forEach((col) => { %>
+      <section class="column" data-status="<%= col.status %>" aria-label="<%= labels.status[col.status] %>">
+        <div class="col-head"><span class="col-label"><%= labels.status[col.status] %><span class="col-count"><%= col.tasks.length %></span></span></div>
+        <p class="col-empty <%= col.tasks.length ? 'hidden' : '' %>">Nothing pinned here yet</p>
+        <% col.tasks.forEach((task) => { %>
+          <%- include('partials/note', { task, i: n++, tools: true }) %>
+        <% }) %>
+      </section>
+    <% }) %>
+  </div>
+</div>
+<%- include('partials/footer') %>

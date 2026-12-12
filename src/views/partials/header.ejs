@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> · <%= appName %></title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='6' width='22' height='22' rx='2' fill='%23ffef7a' transform='rotate(-6 16 16)'/><circle cx='16' cy='7' r='5' fill='%23e53935'/><circle cx='14.5' cy='5.5' r='1.5' fill='white'/></svg>">
+  <link rel="preload" href="/fonts/caveat/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/permanent-marker/permanent-marker-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=<%= assetVersion %>">
+  <script src="/js/app.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="pin pin-red"></span><%= appName %></a>
+  <nav>
+    <% const links = [['/', 'Dashboard', 'home'], ['/board', 'Board', 'board'], ['/tasks', 'Tasks', 'list'], ['/members', 'Members', 'users'], ['/activity', 'Activity', 'activity'], ['/system', 'System', 'server']]; %>
+    <% links.forEach(([href, label, icon]) => { const active = href === '/' ? currentPath === '/' : currentPath.startsWith(href); %>
+      <a href="<%= href %>" class="<%= active ? 'active' : '' %>"<%- active ? ' aria-current="page"' : '' %>><%- include('icon', { name: icon }) %><%= label %></a>
+    <% }) %>
+  </nav>
+</header>
+<% const messages = { created: 'Note pinned!', updated: 'Changes saved.', deleted: 'Deleted.', status: 'Status updated.' }; %>
+<% if (msg && messages[msg]) { %>
+  <div class="toast" role="status"><span class="pin pin-blue"></span><%= messages[msg] %><button class="toast-close" aria-label="Dismiss">×</button></div>
+<% } %>
+<div class="sr-only" aria-live="polite" id="announcer"></div>
+<main class="container">

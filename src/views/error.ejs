@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<div class="error-page">
+  <article class="note reveal" style="--tilt: -3deg">
+    <span class="pin pin-red"></span>
+    <div class="swing">
+      <div class="paper paper-pink">
+        <div class="code"><%= status %></div>
+        <p class="note-title"><%= message %></p>
+        <p><a class="btn" href="/">Back to the dashboard</a></p>
+      </div>
+    </div>
+  </article>
+</div>
+<%- include('partials/footer') %>
