@@ -108,70 +108,93 @@ code { font-family: var(--type); background: rgba(0, 0, 0, .06); padding: 1px 6p
 @keyframes tack-in { from { opacity: 0; transform: translate(18px, -26px) rotate(40deg) scale(1.5); } 70% { opacity: 1; transform: translateY(2px) scale(.9); } }
 @keyframes tack-wiggle { 25% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } }
 
-/* ---------- LED strip lights: under the shelf and down both walls ---------- */
-:root { --led: #ffc46b; --led-wash: #ffe3b8; }
-html[data-led-color="pink"] { --led: #ff4fa0; --led-wash: #ffc0dc; }
-html[data-led-color="ice"] { --led: #45d4ff; --led-wash: #bfeeff; }
-html[data-led-color="rainbow"] { --led: #ff5a5a; --led-wash: #ffc6c6; }
-/* The room: dim in the middle, washed in LED colour near the strips (multiply keeps the cork texture) */
-.led-room {
-  position: fixed; inset: 0; z-index: 150; pointer-events: none; opacity: 0; transition: opacity .7s ease; mix-blend-mode: multiply;
+/* ---------- Seasons: the board changes with the time of year ----------
+   Four layers, all click-through: a tint (multiply, so the cork shows through and the middle stays bright),
+   a light (screen: sun, frost or a warm glow at the corners), a decoration hanging under the shelf,
+   and the pieces drifting across the room (petals, sun sparkles, leaves or snow). */
+:root { --s-wash: #fff; --s-mid: #fff; }
+html[data-season="spring"] { --s-wash: #ffd9e6; --s-mid: #fffafc; --s-c: #ff8fb5; }
+html[data-season="summer"] { --s-wash: #ffe7a8; --s-mid: #fffbf1; --s-c: #ffc533; }
+html[data-season="autumn"] { --s-wash: #ffd0a1; --s-mid: #fff7ee; --s-c: #e8742b; }
+html[data-season="winter"] { --s-wash: #d5e8ff; --s-mid: #f6faff; --s-c: #7cc4ff; }
+
+.season-tint, .season-light, .season-trim, .season-fx { position: fixed; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
+html[data-season] .season-tint, html[data-season] .season-light, html[data-season] .season-trim, html[data-season] .season-fx { opacity: 1; }
+
+.season-tint {
+  inset: 0; z-index: 150; mix-blend-mode: multiply;
   background:
-    linear-gradient(to bottom, transparent var(--bar-h, 64px), var(--led-wash) var(--bar-h, 64px), transparent calc(var(--bar-h, 64px) + 34vh)),
-    linear-gradient(to right, var(--led-wash), transparent 24vw),
-    linear-gradient(to left, var(--led-wash), transparent 24vw),
-    #7c7488;
+    linear-gradient(to bottom, transparent var(--bar-h, 64px), var(--s-wash) var(--bar-h, 64px), transparent calc(var(--bar-h, 64px) + 14vh)),
+    linear-gradient(to right, var(--s-wash), transparent 9vw),
+    linear-gradient(to left, var(--s-wash), transparent 9vw),
+    radial-gradient(ellipse 85% 80% at 50% 55%, var(--s-mid) 0 55%, #ddd8d3 100%);
 }
-.leds { position: fixed; inset: 0; z-index: 151; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
-html[data-led="on"] .led-room, html[data-led="on"] .leds { opacity: 1; }
-.leds .strip { position: absolute; background: #2f2a25; box-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
-.leds .top { left: 0; right: 0; top: var(--bar-h, 64px); height: 7px; }
-.leds .left, .leds .right { top: var(--bar-h, 64px); bottom: 0; width: 7px; }
-.leds .left { left: 0; }
-.leds .right { right: 0; }
-/* Each LED is a dot; the glow is a double drop-shadow in the strip's colour */
-.leds .strip::before { content: ""; position: absolute; inset: 0; filter: drop-shadow(0 0 3px var(--led)) drop-shadow(0 0 10px var(--led)); }
-.leds .top::before { background: radial-gradient(circle, #fff 0 1.1px, var(--led) 2px, transparent 3.2px) 0 50% / 18px 7px repeat-x; }
-.leds .left::before, .leds .right::before { background: radial-gradient(circle, #fff 0 1.1px, var(--led) 2px, transparent 3.2px) 50% 0 / 7px 18px repeat-y; }
-/* A brighter pulse chases along the strips */
-.leds .strip::after { content: ""; position: absolute; inset: 0; mix-blend-mode: screen; }
-.leds .top::after { background: linear-gradient(90deg, transparent 42%, rgba(255, 255, 255, .9) 50%, transparent 58%) 0 0 / 300% 100%; -webkit-mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 0 50% / 18px 7px repeat-x; mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 0 50% / 18px 7px repeat-x; animation: chase-x 5s linear infinite; }
-.leds .left::after, .leds .right::after { background: linear-gradient(180deg, transparent 42%, rgba(255, 255, 255, .9) 50%, transparent 58%) 0 0 / 100% 300%; -webkit-mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 50% 0 / 7px 18px repeat-y; mask: radial-gradient(circle, #000 0 2.4px, transparent 3.2px) 50% 0 / 7px 18px repeat-y; animation: chase-y 5s linear infinite; }
-@keyframes chase-x { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@keyframes chase-y { from { background-position: 0 100%; } to { background-position: 0 0; } }
-/* Switching on: the light runs out from the middle of the shelf, then down the walls */
-html.led-boot .leds .top::before { animation: led-run-x .8s ease-out backwards; }
-html.led-boot .leds .left::before, html.led-boot .leds .right::before { animation: led-run-y .9s .45s ease-out backwards; }
-html.led-boot .led-room { animation: led-flick .9s linear; }
-@keyframes led-run-x { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0); } }
-@keyframes led-run-y { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-@keyframes led-flick { 0% { opacity: 0; } 15% { opacity: .8; } 22% { opacity: .3; } 40% { opacity: 1; } 100% { opacity: 1; } }
-/* Rainbow: the whole colour wheel, slowly */
-html[data-led-color="rainbow"] .leds, html[data-led-color="rainbow"] .led-room { animation: led-hue 9s linear infinite; }
-@keyframes led-hue { to { filter: hue-rotate(360deg); } }
-/* The remote: a power switch and four colours */
-.led-remote { position: fixed; z-index: 152; top: calc(var(--bar-h, 64px) + 14px); right: 18px; display: flex; align-items: center; gap: .4rem; }
-.led-switch {
-  display: inline-flex; align-items: center; gap: .4rem; padding: .32rem .7rem .32rem .45rem; border: 0; border-radius: 999px; cursor: pointer;
-  background: linear-gradient(#3d3732, #221e1a); color: #efe5d2; font: 700 .72rem/1 var(--type); letter-spacing: .1em;
-  box-shadow: 0 3px 7px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); transition: transform .25s var(--spring);
+.season-light { inset: 0; z-index: 150; mix-blend-mode: screen; }
+html[data-season="spring"] .season-light { background: radial-gradient(circle at 0 0, rgba(255, 205, 225, .55), transparent 38vw); }
+html[data-season="summer"] .season-light {
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 240, 190, .85), rgba(255, 214, 110, .3) 16vw, transparent 42vw),
+    repeating-conic-gradient(from 180deg at 100% 0, rgba(255, 236, 170, .16) 0 3deg, transparent 3deg 9deg);
+  -webkit-mask: radial-gradient(circle at 100% 0, #000 10vw, transparent 60vw); mask: radial-gradient(circle at 100% 0, #000 10vw, transparent 60vw);
+  animation: sun-shimmer 6s ease-in-out infinite alternate;
 }
-.led-switch:hover { transform: translateY(-2px); }
-.led-switch:active { transform: translateY(1px) scale(.95); }
-.led-switch:focus-visible, .led-colors button:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 2px; }
-.led-dot { width: 10px; height: 10px; border-radius: 50%; background: #5b544c; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); transition: background .3s, box-shadow .3s; }
-html[data-led="on"] .led-dot { background: var(--led); box-shadow: 0 0 5px 1px var(--led), 0 0 14px 3px var(--led); }
-html[data-led-color="rainbow"][data-led="on"] .led-dot { animation: led-hue 9s linear infinite; }
-.led-colors {
-  display: flex; gap: .35rem; padding: .3rem .45rem; border-radius: 999px; background: rgba(34, 30, 26, .88); box-shadow: 0 3px 7px rgba(0, 0, 0, .35);
-  opacity: 0; transform: translateX(14px) scale(.85); pointer-events: none; transition: opacity .3s ease, transform .4s var(--spring);
+html[data-season="autumn"] .season-light { background: radial-gradient(circle at 0 100%, rgba(255, 168, 80, .42), transparent 48vw); }
+html[data-season="winter"] .season-light {
+  background: radial-gradient(circle at 0 100%, rgba(255, 255, 255, .6), transparent 24vw), radial-gradient(circle at 100% 100%, rgba(225, 240, 255, .6), transparent 24vw), radial-gradient(circle at 50% -10%, rgba(210, 232, 255, .35), transparent 40vw);
 }
-html[data-led="on"] .led-colors { opacity: 1; transform: none; pointer-events: auto; }
-.led-colors button { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: var(--c); box-shadow: 0 0 7px var(--c); cursor: pointer; transition: transform .25s var(--spring), border-color .2s; }
-.led-colors button.rainbow { background: conic-gradient(#ff5a5a, #ffd34f, #4fff8a, #45d4ff, #a64fff, #ff5a5a); box-shadow: 0 0 7px #fff; }
-.led-colors button:hover { transform: scale(1.25); }
-.led-colors button[aria-pressed="true"] { border-color: #fff; transform: scale(1.18); }
-@media (max-width: 600px) { .led-remote { top: auto; bottom: 14px; right: 14px; } }
+@keyframes sun-shimmer { from { opacity: .75; } to { opacity: 1; } }
+
+/* The decoration hanging under the shelf: a flower vine, party flags, a leaf garland, or snow with icicles */
+.season-trim { left: 0; right: 0; top: calc(var(--bar-h, 64px) - 2px); height: 30px; z-index: 151; background-repeat: repeat-x; background-position: 0 0; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .28)); }
+html[data-season="spring"] .season-trim { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='30'><path d='M0 5 Q18 15 36 5 T72 5' fill='none' stroke='%235f9e45' stroke-width='2.2'/><ellipse cx='30' cy='9' rx='5' ry='2.3' fill='%2378c257' transform='rotate(-28 30 9)'/><ellipse cx='61' cy='9' rx='4.4' ry='2' fill='%2378c257' transform='rotate(32 61 9)'/><g transform='translate(18 12)'><g fill='%23ffb3cc'><circle cx='0' cy='-4.6' r='4.3'/><circle cx='4.4' cy='-1.4' r='4.3'/><circle cx='2.7' cy='3.7' r='4.3'/><circle cx='-2.7' cy='3.7' r='4.3'/><circle cx='-4.4' cy='-1.4' r='4.3'/></g><circle r='2.5' fill='%23ffd84d'/></g><g transform='translate(50 9) scale(.68)'><g fill='%23ffffff'><circle cx='0' cy='-4.6' r='4.3'/><circle cx='4.4' cy='-1.4' r='4.3'/><circle cx='2.7' cy='3.7' r='4.3'/><circle cx='-2.7' cy='3.7' r='4.3'/><circle cx='-4.4' cy='-1.4' r='4.3'/></g><circle r='2.5' fill='%23ffc94d'/></g></svg>"); }
+html[data-season="summer"] .season-trim { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='30'><path d='M0 3 Q60 9 120 3' fill='none' stroke='%23f3ead7' stroke-width='1.6'/><path d='M3 4 L25 6 L13 26 Z' fill='%23ff6b6b'/><path d='M33 6.5 L55 7.6 L43 28 Z' fill='%23ffd23f'/><path d='M63 7.6 L85 6.8 L75 28 Z' fill='%234fc3f7'/><path d='M93 6.4 L115 4.2 L105 25 Z' fill='%237ed957'/></svg>"); }
+html[data-season="autumn"] .season-trim { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='30'><path d='M0 4 Q48 12 96 4' fill='none' stroke='%238a5a33' stroke-width='1.8'/><g transform='translate(8 6) rotate(12)'><path d='M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z' fill='%23e8742b'/></g><g transform='translate(40 8) rotate(-10)'><path d='M8 0 C15 5 15 13 8 19 C1 13 1 5 8 0 Z' fill='%23e3b02c'/><path d='M8 3 V18' stroke='%23a87a12' stroke-width='.8'/></g><g transform='translate(64 7) rotate(18)'><path d='M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z' fill='%23c8402b'/></g></svg>"); }
+html[data-season="winter"] .season-trim { height: 34px; background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='34'><path d='M22 8 L25 30 L28 9 Z M50 9 L52 21 L54 9 Z M69 8 L71.5 26 L74 8 Z' fill='%23dff1ff' stroke='%23a9d4f5' stroke-width='.8'/><path d='M0 0 H90 V6 Q84 13 76 8 Q68 14 59 8 Q50 14 42 9 Q33 15 24 8 Q15 14 8 8 Q3 12 0 7 Z' fill='%23ffffff'/><path d='M0 7 Q3 12 8 8 Q15 14 24 8 Q33 15 42 9 Q50 14 59 8 Q68 14 76 8 Q84 13 90 6' fill='none' stroke='%23c4def5' stroke-width='1.2'/></svg>"); }
+
+/* Drifting pieces: each <i> falls (or rises, in summer); its ::before sways and spins */
+.season-fx { inset: 0; z-index: 151; overflow: hidden; }
+.season-fx i { position: absolute; left: var(--x); top: 0; width: 22px; height: 22px; animation: season-fall var(--d) linear var(--delay) infinite; }
+.season-fx i::before { content: ""; position: absolute; inset: 0; background: var(--p1) center / contain no-repeat; opacity: .92; animation: season-sway var(--sd) ease-in-out infinite alternate; }
+.season-fx i:nth-child(3n+2)::before { background-image: var(--p2); }
+.season-fx i:nth-child(3n)::before { background-image: var(--p3); }
+@keyframes season-fall { from { transform: translateY(-8vh); } to { transform: translateY(108vh); } }
+@keyframes season-rise { 0% { transform: translateY(104vh); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translateY(20vh); opacity: 0; } }
+@keyframes season-sway { from { transform: translateX(calc(var(--sway) * -1)) rotate(0deg) scale(var(--s)); } to { transform: translateX(var(--sway)) rotate(var(--spin)) scale(var(--s)); } }
+html[data-season="spring"] {
+  --p1: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 1 C16 5 17 13 10 19 C3 13 4 5 10 1 Z' fill='%23ffb3cc'/><path d='M10 4 C11 9 11 13 10 17' stroke='%23ff8fb5' stroke-width='.8' fill='none'/></svg>");
+  --p2: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 2 C15 6 15 13 10 18 C5 13 5 6 10 2 Z' fill='%23ffd6e4'/></svg>");
+  --p3: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'><g fill='%23ffc2d6'><circle cx='0' cy='-4.6' r='4.3'/><circle cx='4.4' cy='-1.4' r='4.3'/><circle cx='2.7' cy='3.7' r='4.3'/><circle cx='-2.7' cy='3.7' r='4.3'/><circle cx='-4.4' cy='-1.4' r='4.3'/></g><circle r='2.3' fill='%23ffd84d'/></svg>");
+}
+html[data-season="summer"] { --p1: radial-gradient(circle, #fffbe0 0 12%, rgba(255, 214, 90, .85) 26%, rgba(255, 200, 60, 0) 62%); --p2: radial-gradient(circle, #fff 0 10%, rgba(255, 236, 150, .8) 24%, rgba(255, 220, 120, 0) 58%); --p3: var(--p1); }
+html[data-season="summer"] .season-fx i { animation-name: season-rise; }
+html[data-season="summer"] .season-fx i::before { animation-name: season-sway, firefly; animation-duration: var(--sd), 1.8s; animation-direction: alternate; }
+@keyframes firefly { 50% { opacity: .35; } }
+html[data-season="autumn"] {
+  --p1: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z' fill='%23e8742b'/></svg>");
+  --p2: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z' fill='%23c8402b'/></svg>");
+  --p3: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 1 C17 6 17 14 10 19 C3 14 3 6 10 1 Z' fill='%23e3b02c'/><path d='M10 3 V18' stroke='%23a87a12' stroke-width='.8'/></svg>");
+}
+html[data-season="autumn"] .season-fx i { width: 30px; height: 30px; }
+html[data-season="winter"] {
+  --p1: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'><path d='M10 1V19M2.2 5.5L17.8 14.5M2.2 14.5L17.8 5.5'/><path d='M7.8 2.8L10 5L12.2 2.8M7.8 17.2L10 15L12.2 17.2'/></g></svg>");
+  --p2: radial-gradient(circle, #fff 0 32%, rgba(255, 255, 255, 0) 64%);
+  --p3: radial-gradient(circle, #fff 0 22%, rgba(255, 255, 255, 0) 52%);
+}
+html[data-season="winter"] .season-fx i::before { filter: drop-shadow(0 0 1.5px rgba(70, 110, 160, .55)); }
+
+/* Changing season: the decoration drops onto the shelf */
+html.season-swap .season-trim { animation: trim-drop .8s var(--spring); }
+@keyframes trim-drop { from { transform: translateY(-34px); opacity: 0; } }
+
+/* The picker: four round buttons on a dark pill; pick the lit one again to turn seasons off */
+.season-picker { position: fixed; z-index: 152; top: calc(var(--bar-h, 64px) + 40px); right: 18px; display: flex; align-items: center; gap: .3rem; padding: .28rem .34rem .28rem .75rem; border-radius: 999px; background: linear-gradient(#3d3732, #221e1a); box-shadow: 0 3px 7px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.season-picker .label { font: 700 .66rem/1 var(--type); letter-spacing: .12em; text-transform: uppercase; color: #efe5d2; margin-right: .2rem; }
+.season-picker button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255, 255, 255, .08); transition: transform .3s var(--spring), background .25s, box-shadow .25s; }
+.season-picker button svg { width: 19px; height: 19px; display: block; }
+.season-picker button:hover { transform: translateY(-2px) rotate(-10deg) scale(1.12); background: rgba(255, 255, 255, .18); }
+.season-picker button:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 2px; }
+.season-picker button[aria-pressed="true"] { background: #fbf6ea; box-shadow: 0 0 0 2px var(--c), 0 0 14px var(--c); transform: scale(1.1); }
+@media (max-width: 600px) { .season-picker { top: auto; bottom: 14px; right: 14px; } .season-picker .label { display: none; } }
 .topbar nav { display: flex; gap: .45rem; flex-wrap: wrap; }
 .topbar nav a {
   position: relative; display: inline-flex; align-items: center; gap: .35rem;

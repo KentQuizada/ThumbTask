@@ -32,7 +32,7 @@ ThumbTask is a web-based task management system built with **Node.js, Express, E
 | Search & filter | Search tasks by title or tag. Filter by status, priority or assignee |
 | Team members | Add, edit and remove members. Removing a member un-assigns their tasks |
 | Dashboard | Task counts, a completion bar, a wall calendar of what is due this week, recent tasks and recent activity |
-| LED lights | Press the **LED** switch (top right) or **L**: the room dims and LED strips glow under the shelf and down both walls. Pick warm white, pink, ice blue or rainbow |
+| Seasons | Pick a season at the top right (or press **S**): spring petals with a flower vine, summer sunshine with party flags, autumn leaves with a leaf garland, or winter snow with icicles on the shelf. Pick it again to turn it off |
 | Members | Each member gets a polaroid that develops as the page loads. Upload a photo (click or drop it on the polaroid); it is cropped and shrunk in the browser, stored in MongoDB and shown on every note they are assigned to |
 | Comfort | Footer switch turns animations off (also follows the system's reduce-motion setting). On phones the columns become swipeable pages |
 | Activity log | Records every change automatically (Observer pattern) |

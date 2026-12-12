@@ -93,48 +93,66 @@
   });
   syncMotion();
 
-  // ---------- LED strip lights: the room dims and glows from the edges ----------
-  const ledBtn = $('#led');
-  if (ledBtn) {
-    // The top strip sits under the wooden shelf, so it follows the shelf's height (it wraps on phones).
-    const bar = $('.topbar');
-    const setBar = () => root.style.setProperty('--bar-h', `${bar ? bar.offsetHeight : 64}px`);
-    setBar();
-    if (bar && 'ResizeObserver' in window) new ResizeObserver(setBar).observe(bar);
-    const swatches = $$('[data-led-color]');
-    const syncLed = () => {
-      ledBtn.setAttribute('aria-pressed', String(root.dataset.led === 'on'));
-      const colour = root.dataset.ledColor || 'warm';
-      swatches.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ledColor === colour)));
+  // ---------- Seasons: petals, sunshine, leaves or snow drift over the board ----------
+  // The decoration hangs under the wooden shelf, so it follows the shelf's height (it wraps on phones).
+  const bar = $('.topbar');
+  const setBar = () => root.style.setProperty('--bar-h', `${bar ? bar.offsetHeight : 64}px`);
+  setBar();
+  if (bar && 'ResizeObserver' in window) new ResizeObserver(setBar).observe(bar);
+  const picker = $('.season-picker');
+  if (picker) {
+    const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+    const NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
+    const fx = $('.season-fx');
+    let built = false;
+    // The drifting pieces are made once, each with its own column, speed, size, sway and spin.
+    const build = () => {
+      if (built || !fx) return;
+      built = true;
+      const count = window.innerWidth < 600 ? 12 : 26;
+      const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+      for (let i = 0; i < count; i += 1) {
+        const piece = document.createElement('i');
+        const dur = rnd(10, 19);
+        piece.style.cssText = `--x:${rnd(0, 98).toFixed(1)}vw;--d:${dur.toFixed(1)}s;--delay:${(-rnd(0, dur)).toFixed(1)}s;`
+          + `--s:${rnd(0.55, 1.25).toFixed(2)};--sway:${Math.round(rnd(18, 60))}px;`
+          + `--spin:${Math.round(rnd(120, 520)) * (Math.random() < 0.5 ? -1 : 1)}deg;--sd:${rnd(2.4, 5).toFixed(1)}s`;
+        fx.appendChild(piece);
+      }
     };
-    let bootTimer = 0;
-    // Switching on (or changing colour) runs the light along the strips from the middle out.
-    const boot = () => {
-      if (reduceMotion) return;
-      root.classList.remove('led-boot'); void root.offsetWidth; root.classList.add('led-boot');
-      clearTimeout(bootTimer);
-      bootTimer = setTimeout(() => root.classList.remove('led-boot'), 1600);
+    const sync = () => {
+      const season = root.dataset.season;
+      $$('button[data-season]', picker).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.season === season)));
+      if (season) build();
     };
-    const toggleLed = () => {
-      const on = root.dataset.led !== 'on';
-      if (on) root.dataset.led = 'on'; else delete root.dataset.led;
-      localStorage.setItem('tt-led', on ? 'on' : 'off');
-      syncLed();
-      if (on) boot();
-      announce(on ? 'LED lights on' : 'LED lights off');
+    let swapTimer = 0;
+    const setSeason = (season) => {
+      if (season) root.dataset.season = season; else delete root.dataset.season;
+      localStorage.setItem('tt-season', season || 'off');
+      sync();
+      if (season && !reduceMotion) {
+        // Restart the drop-in of the decoration under the shelf.
+        root.classList.toggle('season-swap', false);
+        void root.offsetWidth;
+        root.classList.toggle('season-swap', true);
+        clearTimeout(swapTimer);
+        swapTimer = setTimeout(() => root.classList.toggle('season-swap', false), 1000);
+      }
+      announce(season ? `${NAMES[season]} on the board` : 'Seasons off');
     };
-    ledBtn.addEventListener('click', toggleLed);
-    swatches.forEach((b) => b.addEventListener('click', () => {
-      root.dataset.ledColor = b.dataset.ledColor;
-      localStorage.setItem('tt-led-color', b.dataset.ledColor);
-      syncLed();
-      boot();
-      announce(`${b.getAttribute('aria-label')} lights`);
-    }));
-    document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) toggleLed();
+    // Clicking the season that is already on turns seasons off.
+    picker.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-season]');
+      if (b) setSeason(root.dataset.season === b.dataset.season ? null : b.dataset.season);
     });
-    syncLed();
+    // S steps through spring, summer, autumn, winter, then off.
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 's' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      const next = SEASONS.indexOf(root.dataset.season) + 1;
+      setSeason(SEASONS[next] || null);
+    });
+    sync();
   }
 
   // ---------- Member photo: crop square, shrink, then it develops like a polaroid ----------

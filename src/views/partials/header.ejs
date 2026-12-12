@@ -9,7 +9,7 @@
   <link rel="preload" href="/fonts/permanent-marker/permanent-marker-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css?v=<%= assetVersion %>">
   <script src="/js/app.js?v=<%= assetVersion %>" defer></script>
-  <script>(function () { try { var d = document.documentElement; if (localStorage.getItem('tt-led') === 'on') d.dataset.led = 'on'; var c = localStorage.getItem('tt-led-color'); if (c) d.dataset.ledColor = c; if (localStorage.getItem('tt-motion') === 'off') d.dataset.motion = 'off'; } catch (e) {} })();</script>
+  <script>(function () { try { var d = document.documentElement; var s = localStorage.getItem('tt-season'); if (/^(spring|summer|autumn|winter)$/.test(s || '')) d.dataset.season = s; if (localStorage.getItem('tt-motion') === 'off') d.dataset.motion = 'off'; } catch (e) {} })();</script>
 </head>
 <body>
 <header class="topbar">
@@ -21,16 +21,16 @@
     <% }) %>
   </nav>
 </header>
-<div class="led-room" aria-hidden="true"></div>
-<div class="leds" aria-hidden="true"><i class="strip top"></i><i class="strip left"></i><i class="strip right"></i></div>
-<div class="led-remote">
-  <div class="led-colors" role="group" aria-label="LED colour">
-    <button type="button" data-led-color="warm" aria-label="Warm white" style="--c: #ffc46b"></button>
-    <button type="button" data-led-color="pink" aria-label="Pink" style="--c: #ff4fa0"></button>
-    <button type="button" data-led-color="ice" aria-label="Ice blue" style="--c: #45d4ff"></button>
-    <button type="button" data-led-color="rainbow" aria-label="Rainbow" class="rainbow"></button>
-  </div>
-  <button type="button" class="led-switch" id="led" aria-pressed="false" title="LED lights (L)"><span class="led-dot" aria-hidden="true"></span>LED</button>
+<div class="season-tint" aria-hidden="true"></div>
+<div class="season-light" aria-hidden="true"></div>
+<div class="season-trim" aria-hidden="true"></div>
+<div class="season-fx" aria-hidden="true"></div>
+<div class="season-picker" role="group" aria-label="Season (S changes it)">
+  <span class="label" aria-hidden="true">Season</span>
+  <button type="button" data-season="spring" aria-pressed="false" title="Spring: falling petals" style="--c: #ff8fb5"><svg viewBox="-10 -10 20 20" aria-hidden="true"><g fill="#ff9cc0"><circle cx="0" cy="-4.6" r="4.3"/><circle cx="4.4" cy="-1.4" r="4.3"/><circle cx="2.7" cy="3.7" r="4.3"/><circle cx="-2.7" cy="3.7" r="4.3"/><circle cx="-4.4" cy="-1.4" r="4.3"/></g><circle r="2.4" fill="#ffd84d"/></svg><span class="sr-only">Spring</span></button>
+  <button type="button" data-season="summer" aria-pressed="false" title="Summer: sunshine" style="--c: #ffc533"><svg viewBox="-10 -10 20 20" aria-hidden="true"><g stroke="#ffb31a" stroke-width="2" stroke-linecap="round"><path d="M0-9.2V-7M0 7V9.2M-9.2 0H-7M7 0H9.2M-6.5-6.5L-5-5M5 5L6.5 6.5M-6.5 6.5L-5 5M5-5L6.5-6.5"/></g><circle r="4.6" fill="#ffd23f"/></svg><span class="sr-only">Summer</span></button>
+  <button type="button" data-season="autumn" aria-pressed="false" title="Autumn: falling leaves" style="--c: #e8742b"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z" fill="#e8742b"/></svg><span class="sr-only">Autumn</span></button>
+  <button type="button" data-season="winter" aria-pressed="false" title="Winter: snow" style="--c: #7cc4ff"><svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="#7cc4ff" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M10 1V19M2.2 5.5L17.8 14.5M2.2 14.5L17.8 5.5"/><path d="M7.8 2.8L10 5L12.2 2.8M7.8 17.2L10 15L12.2 17.2"/></g></svg><span class="sr-only">Winter</span></button>
 </div>
 <% const messages = { created: 'Note pinned!', updated: 'Changes saved.', deleted: 'Deleted.', status: 'Status updated.' }; %>
 <% if (msg && messages[msg]) { %>
