@@ -186,15 +186,17 @@ html[data-season="winter"] .season-fx i::before { filter: drop-shadow(0 0 1.5px 
 html.season-swap .season-trim { animation: trim-drop .8s var(--spring); }
 @keyframes trim-drop { from { transform: translateY(-34px); opacity: 0; } }
 
-/* The picker: four round buttons on a dark pill; pick the lit one again to turn seasons off */
-.season-picker { position: fixed; z-index: 152; top: calc(var(--bar-h, 64px) + 40px); right: 18px; display: flex; align-items: center; gap: .3rem; padding: .28rem .34rem .28rem .75rem; border-radius: 999px; background: linear-gradient(#3d3732, #221e1a); box-shadow: 0 3px 7px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); }
-.season-picker .label { font: 700 .66rem/1 var(--type); letter-spacing: .12em; text-transform: uppercase; color: #efe5d2; margin-right: .2rem; }
-.season-picker button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255, 255, 255, .08); transition: transform .3s var(--spring), background .25s, box-shadow .25s; }
-.season-picker button svg { width: 19px; height: 19px; display: block; }
+/* The picker sits in the wooden top bar, right of the menu, so it never covers page buttons.
+   Pick the lit season again to turn seasons off. */
+.topbar nav { margin-left: auto; }
+.season-picker { display: flex; align-items: center; gap: .25rem; padding: .22rem .28rem .22rem .6rem; border-radius: 999px; background: linear-gradient(#3d3732, #221e1a); box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.season-picker .label { font: 700 .62rem/1 var(--type); letter-spacing: .12em; text-transform: uppercase; color: #efe5d2; margin-right: .15rem; }
+.season-picker button { display: grid; place-items: center; width: 27px; height: 27px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255, 255, 255, .08); transition: transform .3s var(--spring), background .25s, box-shadow .25s; }
+.season-picker button svg { width: 17px; height: 17px; display: block; }
 .season-picker button:hover { transform: translateY(-2px) rotate(-10deg) scale(1.12); background: rgba(255, 255, 255, .18); }
 .season-picker button:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 2px; }
-.season-picker button[aria-pressed="true"] { background: #fbf6ea; box-shadow: 0 0 0 2px var(--c), 0 0 14px var(--c); transform: scale(1.1); }
-@media (max-width: 600px) { .season-picker { top: auto; bottom: 14px; right: 14px; } .season-picker .label { display: none; } }
+.season-picker button[aria-pressed="true"] { background: #fbf6ea; box-shadow: 0 0 0 2px var(--c), 0 0 12px var(--c); transform: scale(1.08); }
+@media (max-width: 1180px) { .season-picker .label { display: none; } .season-picker { padding-left: .28rem; } }
 .topbar nav { display: flex; gap: .45rem; flex-wrap: wrap; }
 .topbar nav a {
   position: relative; display: inline-flex; align-items: center; gap: .35rem;
