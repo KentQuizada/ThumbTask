@@ -17,6 +17,8 @@ const taskSchema = new Schema(
     tag: { type: String, trim: true, maxlength: 24, default: '' },
     paper: { type: String, enum: PAPERS, default: 'yellow' },
     pin: { type: String, enum: PINS, default: 'red' },
+    // Red string on the board: this task waits for another task to be done.
+    blockedBy: { type: Schema.Types.ObjectId, ref: 'Task', default: null },
   },
   { timestamps: true }
 );

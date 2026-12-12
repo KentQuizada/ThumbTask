@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ------------------------------------------------------------
-# TaskFlow - Dockerfile
+# ThumbTask - Dockerfile
 # Builds a small, production-style image for the Node.js app.
 # ------------------------------------------------------------
 

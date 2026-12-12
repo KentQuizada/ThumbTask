@@ -11,6 +11,7 @@ function toEntity(doc) {
   } else if (entity.assignee) {
     entity.assignee = { id: String(entity.assignee) };
   }
+  if (entity.blockedBy) entity.blockedBy = String(entity.blockedBy);
   return entity;
 }
 

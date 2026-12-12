@@ -10,7 +10,7 @@ const TaskService = require('../src/services/TaskService');
 const ValidationError = require('../src/utils/ValidationError');
 
 const silent = { log() {}, error() {} };
-const config = { env: 'test', port: 0, appName: 'TaskFlow', repositoryDriver: 'memory' };
+const config = { env: 'test', port: 0, appName: 'ThumbTask', repositoryDriver: 'memory' };
 let server, base, ctx;
 
 before(async () => {
@@ -23,6 +23,8 @@ after(() => server.close());
 
 const form = (data) => ({ method: 'POST', body: new URLSearchParams(data), redirect: 'manual' });
 const tick = () => new Promise((r) => setImmediate(r));
+// Creating a task redirects to /board?new=<id> (the board pins it with an animation).
+const createdId = (res) => new URL(res.headers.get('location'), base).searchParams.get('new');
 
 // ---- Repository pattern -------------------------------------------------
 
@@ -78,8 +80,8 @@ test('full CRUD flow through the web UI', async () => {
   // create task
   res = await fetch(`${base}/tasks`, form({ title: 'Containerize app', priority: 'high', status: 'todo', assignee: member.id, dueDate: '2026-12-20' }));
   assert.equal(res.status, 302);
-  const location = res.headers.get('location');
-  const id = location.split('/')[2].split('?')[0];
+  const id = createdId(res);
+  assert.ok(id, 'redirects to the board with the new id');
 
   // read
   res = await fetch(`${base}/tasks/${id}`);
@@ -126,7 +128,7 @@ test('full CRUD flow through the web UI', async () => {
 test('notes keep their paper, pin and tag; bad values are rejected', async () => {
   let res = await fetch(`${base}/tasks`, form({ title: 'Kraft note', paper: 'kraft', pin: 'tape', tag: 'docs' }));
   assert.equal(res.status, 302);
-  const id = res.headers.get('location').split('/')[2].split('?')[0];
+  const id = createdId(res);
   const saved = await ctx.repositories.tasks.findById(id);
   assert.deepEqual([saved.paper, saved.pin, saved.tag], ['kraft', 'tape', 'docs']);
 
@@ -139,6 +141,45 @@ test('notes keep their paper, pin and tag; bad values are rejected', async () =>
   assert.equal(res.status, 422);
   res = await fetch(`${base}/tasks`, form({ title: 'Bad pin', pin: 'purple' }));
   assert.equal(res.status, 422);
+});
+
+test('red strings: a task can wait for another, without loops', async () => {
+  const make = async (data) => createdId(await fetch(`${base}/tasks`, form(data)));
+  const a = await make({ title: 'String A' });
+  const b = await make({ title: 'String B', blockedBy: a });
+  assert.equal((await ctx.repositories.tasks.findById(b)).blockedBy, a);
+
+  const html = await (await fetch(`${base}/board`)).text();
+  assert.match(html, new RegExp(`data-blocked-by="${a}"`));
+  assert.match(html, /Waiting on/);
+
+  // unknown task, itself, and a loop (A waits for B while B waits for A) are rejected
+  assert.equal((await fetch(`${base}/tasks`, form({ title: 'Ghost', blockedBy: 'doesnotexist' }))).status, 422);
+  assert.equal((await fetch(`${base}/tasks/${a}?_method=PUT`, form({ title: 'String A', blockedBy: a }))).status, 422);
+  const loop = await fetch(`${base}/tasks/${a}?_method=PUT`, form({ title: 'String A', blockedBy: b }));
+  assert.equal(loop.status, 422);
+  assert.match(await loop.text(), /loop/);
+
+  // deleting A cuts the string on B
+  await fetch(`${base}/tasks/${a}?_method=DELETE`, form({}));
+  assert.equal((await ctx.repositories.tasks.findById(b)).blockedBy, null);
+});
+
+test('wall calendar lists open tasks due this week', () => {
+  const { buildCalendar } = require('../src/controllers/dashboardController');
+  const now = new Date(2026, 11, 12);
+  const due = (d) => new Date(Date.UTC(2026, 11, d));
+  const cal = buildCalendar([
+    { id: '1', title: 'Late', status: 'todo', dueDate: due(10) },
+    { id: '2', title: 'Today', status: 'in_progress', dueDate: due(12) },
+    { id: '3', title: 'Friday', status: 'todo', dueDate: due(18) },
+    { id: '4', title: 'Next month', status: 'todo', dueDate: due(30) },
+    { id: '5', title: 'Finished', status: 'done', dueDate: due(13) },
+  ], now);
+  assert.equal(cal.day, 12);
+  assert.equal(cal.week.length, 7);
+  assert.deepEqual(cal.due.map((t) => [t.title, t.label]), [['Late', 'overdue'], ['Today', 'today'], ['Friday', 'Fr']]);
+  assert.equal(cal.week[0].count, 1);
 });
 
 test('validation errors re-render the form with 422', async () => {

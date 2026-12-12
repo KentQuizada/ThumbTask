@@ -3,7 +3,9 @@ const ValidationError = require('../utils/ValidationError');
 
 /** CONTROLLER (MVC): turns HTTP requests into service calls and picks a view. */
 function createTaskController({ taskService, memberService }) {
-  const formOptions = async () => ({ statuses: STATUSES, priorities: PRIORITIES, papers: PAPERS, pins: PINS, members: await memberService.list() });
+  const formOptions = async () => ({ statuses: STATUSES, priorities: PRIORITIES, papers: PAPERS, pins: PINS, members: await memberService.list(), allTasks: await taskService.list() });
+  // id -> { title, status } so a note can tell whether the task it waits for is done.
+  const lookupOf = (tasks) => Object.fromEntries(tasks.map((t) => [t.id, { title: t.title, status: t.status }]));
 
   return {
     async index(req, res) {
@@ -20,7 +22,10 @@ function createTaskController({ taskService, memberService }) {
     async show(req, res, next) {
       const task = await taskService.get(req.params.id);
       if (!task) return next();
-      res.render('tasks/show', { title: task.title, task, statuses: STATUSES });
+      const all = await taskService.list();
+      const blocker = task.blockedBy ? all.find((t) => t.id === task.blockedBy) || null : null;
+      const holdingUp = all.filter((t) => t.blockedBy === task.id);
+      res.render('tasks/show', { title: task.title, task, blocker, holdingUp, lookup: lookupOf(all), statuses: STATUSES });
     },
 
     async newForm(req, res) {
@@ -30,7 +35,8 @@ function createTaskController({ taskService, memberService }) {
     async create(req, res) {
       try {
         const task = await taskService.create(req.body);
-        res.redirect(`/tasks/${task.id}?msg=created`);
+        // Back to the board, where the new note gets pinned with an animation.
+        res.redirect(`/board?new=${task.id}&msg=created`);
       } catch (err) {
         if (!(err instanceof ValidationError)) throw err;
         res.status(422).render('tasks/form', { title: 'New Task', task: req.body, errors: err.errors, action: '/tasks', method: 'POST', ...(await formOptions()) });
@@ -69,7 +75,7 @@ function createTaskController({ taskService, memberService }) {
     async board(req, res) {
       const tasks = await taskService.list();
       const columns = STATUSES.map((status) => ({ status, tasks: tasks.filter((t) => t.status === status) }));
-      res.render('board', { title: 'Board', columns });
+      res.render('board', { title: 'Board', columns, lookup: lookupOf(tasks), newId: String(req.query.new || '') });
     },
   };
 }

@@ -1,20 +1,20 @@
-# TaskFlow — Dockerized Task Management System
+# ThumbTask — Dockerized Task Management System
 
 **IT 120 – Integrative Programming and Technologies 2 · Final Project (1st Sem, 2026–2027)**
 
-TaskFlow is a web-based task management system built with **Node.js, Express, EJS and MongoDB**. It is packaged and deployed with **Docker** and **Docker Compose**. It implements the **Repository** design pattern, our main pattern, and uses the **Observer** pattern for the activity log. It also follows an **MVC** folder structure.
+ThumbTask is a web-based task management system built with **Node.js, Express, EJS and MongoDB**. It is packaged and deployed with **Docker** and **Docker Compose**. It implements the **Repository** design pattern, our main pattern, and uses the **Observer** pattern for the activity log. It also follows an **MVC** folder structure.
 
 > Group members: Kent, Cedric, Melykris
 
-![TaskFlow board](screenshots/board.png)
+![ThumbTask board](screenshots/board.png)
 
 ## Project links
 
 | What | Where |
 |---|---|
-| Presentation (PowerPoint) | [`docs/TaskFlow-Presentation.pptx`](docs/TaskFlow-Presentation.pptx) |
-| Documentation | [TaskFlow project documentation](https://claude.ai/artifact/Esz8JucRrzbgk4eqNPsnzi) |
-| Demo video script | [TaskFlow demo video script](https://claude.ai/artifact/7y4KMT5ZkKhSNbtmj5uhvi) |
+| Presentation (PowerPoint) | [`docs/ThumbTask-Presentation.pptx`](docs/ThumbTask-Presentation.pptx) |
+| Documentation | [ThumbTask project documentation](https://claude.ai/artifact/Esz8JucRrzbgk4eqNPsnzi) |
+| Demo video script | [ThumbTask demo video script](https://claude.ai/artifact/7y4KMT5ZkKhSNbtmj5uhvi) |
 | Demo video | _YouTube link: add after uploading_ |
 | Screenshots | [`screenshots/`](screenshots) |
 
@@ -27,9 +27,14 @@ TaskFlow is a web-based task management system built with **Node.js, Express, EJ
 | Tasks | Create, view, edit and delete tasks. Each task has a title, description, status, priority, due date and assignee |
 | Board | A cork-board Kanban (To Do / In Progress / Done). Drag notes between columns or move them with the arrow keys; Ctrl+Z undoes a move or delete |
 | Notes | Each task is a pinned note: pick the paper (sticky, index card, notebook, kraft), the pin and a tag |
+| Red strings | A task can *wait for* another task. A red string ties the two notes on the board; when the blocker is done the string goes slack and the note says "Cleared". Loops are refused |
+| Pinning | A new note drops onto the board and gets pinned in place |
 | Search & filter | Search tasks by title or tag. Filter by status, priority or assignee |
 | Team members | Add, edit and remove members. Removing a member un-assigns their tasks |
-| Dashboard | Task counts, a completion bar, recent tasks and recent activity |
+| Dashboard | Task counts, a completion bar, a wall calendar of what is due this week, recent tasks and recent activity |
+| Desk lamp | Pull the cord (top right) or press **L** to dim the room; a warm lamp follows the pointer |
+| Members | Each member gets a polaroid that develops as the page loads |
+| Comfort | Footer switch turns animations off (also follows the system's reduce-motion setting). On phones the columns become swipeable pages |
 | Activity log | Records every change automatically (Observer pattern) |
 | System page | Shows the container hostname, Node version, environment and DB connection status |
 | Health check | `GET /health` returns JSON. Docker uses it for the container health status |
@@ -37,16 +42,16 @@ TaskFlow is a web-based task management system built with **Node.js, Express, EJ
 ## Architecture
 
 ```
- Web Browser ──► http://localhost:8080 ──► [ taskflow-web ]  ──(taskflow-net)──►  [ taskflow-mongo ]
+ Web Browser ──► http://localhost:8080 ──► [ thumbtask-web ]  ──(thumbtask-net)──►  [ thumbtask-mongo ]
                   (host port 8080)          Node.js/Express:3000                   MongoDB:27017
                                                                                     │
-                                                                       volume: taskflow-mongo-data
+                                                                       volume: thumbtask-mongo-data
 ```
 
 | Service | Image | Port | Purpose |
 |---|---|---|---|
-| `web` | built from `Dockerfile` (`taskflow-web:1.0`) | `8080 → 3000` | The TaskFlow web app |
-| `mongo` | `mongo:7` | internal only | Database. Data is kept in the named volume `taskflow-mongo-data` |
+| `web` | built from `Dockerfile` (`thumbtask-web:1.0`) | `8080 → 3000` | The ThumbTask web app |
+| `mongo` | `mongo:7` | internal only | Database. Data is kept in the named volume `thumbtask-mongo-data` |
 | `mongo-express` *(optional)* | `mongo-express:1` | `8081 → 8081` | Admin UI for browsing the database. Starts only with `--profile tools` |
 
 ## Prerequisites
@@ -65,8 +70,8 @@ You do **not** need Node.js or MongoDB installed on your machine. Everything run
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/taskflow.git
-cd taskflow
+git clone https://github.com/<your-username>/thumbtask.git
+cd thumbtask
 
 # 2. Create your environment file and set the passwords
 cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
@@ -100,12 +105,12 @@ All configuration comes from environment variables. Secrets live only in `.env`,
 | Variable | Default | Used by | Description |
 |---|---|---|---|
 | `APP_PORT` | `8080` | Compose | Host port that maps to the container's port 3000 |
-| `APP_NAME` | `TaskFlow` | web | Name shown in the UI |
+| `APP_NAME` | `ThumbTask` | web | Name shown in the UI |
 | `NODE_ENV` | `production` | web | Node environment |
 | `SEED_ON_START` | `true` | web | Insert sample data if the database is empty |
 | `MONGO_ROOT_USERNAME` | — | web, mongo | MongoDB root user |
 | `MONGO_ROOT_PASSWORD` | — | web, mongo | MongoDB root password (**secret**) |
-| `MONGO_DB_NAME` | `taskflow` | web, mongo | Database name |
+| `MONGO_DB_NAME` | `thumbtask` | web, mongo | Database name |
 | `MONGO_URI` | *(built by Compose)* | web | Full connection string. The host is the service name `mongo` |
 | `REPOSITORY_DRIVER` | `mongo` | web | `mongo` or `memory`. Selects the Repository implementation |
 
@@ -114,10 +119,10 @@ All configuration comes from environment variables. Secrets live only in `.env`,
 ### Image
 
 ```bash
-docker build -t taskflow-web:1.0 .        # build the image from the Dockerfile
+docker build -t thumbtask-web:1.0 .        # build the image from the Dockerfile
 docker images                             # list images
-docker image inspect taskflow-web:1.0     # show image details (layers, env, cmd)
-docker history taskflow-web:1.0           # show the image layers
+docker image inspect thumbtask-web:1.0     # show image details (layers, env, cmd)
+docker history thumbtask-web:1.0           # show the image layers
 ```
 
 ### Single container (without Compose)
@@ -125,7 +130,7 @@ docker history taskflow-web:1.0           # show the image layers
 This runs the app alone with the in-memory repository, so no database is needed.
 
 ```bash
-docker run -d --name taskflow-solo -p 3000:3000 -e REPOSITORY_DRIVER=memory taskflow-web:1.0
+docker run -d --name thumbtask-solo -p 3000:3000 -e REPOSITORY_DRIVER=memory thumbtask-web:1.0
 # open http://localhost:3000
 ```
 
@@ -134,14 +139,14 @@ docker run -d --name taskflow-solo -p 3000:3000 -e REPOSITORY_DRIVER=memory task
 ```bash
 docker ps                          # running containers
 docker ps -a                       # all containers, including stopped ones
-docker logs taskflow-web           # view logs (add -f to follow)
-docker inspect taskflow-web        # full container configuration (ports, env, mounts, network)
-docker stop taskflow-web           # stop (sends SIGTERM, and the app shuts down gracefully)
-docker start taskflow-web          # start again
-docker restart taskflow-web        # restart
-docker exec -it taskflow-web sh    # open a shell inside the container
-docker rm taskflow-solo            # remove a stopped container
-docker rm -f taskflow-solo         # force-remove a running container
+docker logs thumbtask-web           # view logs (add -f to follow)
+docker inspect thumbtask-web        # full container configuration (ports, env, mounts, network)
+docker stop thumbtask-web           # stop (sends SIGTERM, and the app shuts down gracefully)
+docker start thumbtask-web          # start again
+docker restart thumbtask-web        # restart
+docker exec -it thumbtask-web sh    # open a shell inside the container
+docker rm thumbtask-solo            # remove a stopped container
+docker rm -f thumbtask-solo         # force-remove a running container
 ```
 
 ### Compose
@@ -159,10 +164,10 @@ docker compose --profile tools up -d   # also start mongo-express at http://loca
 ### Volumes and networking
 
 ```bash
-docker volume ls                                     # shows taskflow-mongo-data
-docker volume inspect taskflow-mongo-data            # where the data lives on the host
-docker network inspect taskflow-net                  # both containers on the same network
-docker exec -it taskflow-mongo mongosh -u <user> -p <password> --authenticationDatabase admin taskflow
+docker volume ls                                     # shows thumbtask-mongo-data
+docker volume inspect thumbtask-mongo-data            # where the data lives on the host
+docker network inspect thumbtask-net                  # both containers on the same network
+docker exec -it thumbtask-mongo mongosh -u <user> -p <password> --authenticationDatabase admin thumbtask
 #   > db.tasks.find().pretty()
 ```
 
@@ -171,7 +176,7 @@ docker exec -it taskflow-mongo mongosh -u <user> -p <password> --authenticationD
 1. Create a task in the browser.
 2. `docker compose down` removes the containers.
 3. `docker compose up -d` creates new containers.
-4. Refresh the browser. The task is still there, because MongoDB's data is stored in the `taskflow-mongo-data` volume and not inside the container.
+4. Refresh the browser. The task is still there, because MongoDB's data is stored in the `thumbtask-mongo-data` volume and not inside the container.
 5. (Optional) `docker compose down -v` followed by `docker compose up -d` starts from an empty database.
 
 ## Design patterns
@@ -207,7 +212,7 @@ Controller ──► TaskService ──► «contract» BaseRepository
 ## Project structure
 
 ```
-taskflow/
+thumbtask/
 ├── Dockerfile               # image definition
 ├── compose.yaml             # web + mongo (+ optional mongo-express)
 ├── .dockerignore
@@ -229,7 +234,7 @@ taskflow/
 │   ├── routes/
 │   ├── views/               # EJS templates
 │   └── public/              # CSS and the board JavaScript
-├── tests/app.test.js        # 8 automated tests (run without a database)
+├── tests/app.test.js        # 10 automated tests (run without a database)
 ├── docs/                    # presentation deck
 └── screenshots/             # app screenshots for the documentation
 ```

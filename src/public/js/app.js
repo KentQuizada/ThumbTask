@@ -1,9 +1,12 @@
-// TaskFlow client-side behaviour.
+// ThumbTask client-side behaviour.
 // Every action also works without JavaScript (plain forms and links);
 // this file adds the cork-board interactions and animations on top.
 (() => {
   'use strict';
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Animations stop when the OS asks for less motion, or when the footer switch is off.
+  let reduceMotion = motionQuery.matches || root.dataset.motion === 'off';
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -35,14 +38,18 @@
   const serverToast = $('.toast');
   if (serverToast) {
     wireToast(serverToast);
+  }
+  {
+    // Drop one-time query params (?msg=, ?new=) so a reload doesn't repeat them.
     const url = new URL(location.href);
-    if (url.searchParams.has('msg')) {
+    if (url.searchParams.has('msg') || url.searchParams.has('new')) {
       url.searchParams.delete('msg');
+      url.searchParams.delete('new');
       history.replaceState(null, '', url.pathname + url.search + url.hash);
     }
   }
-  const flash = sessionStorage.getItem('tf-flash');
-  if (flash) { sessionStorage.removeItem('tf-flash'); showToast(flash); }
+  const flash = sessionStorage.getItem('tt-flash');
+  if (flash) { sessionStorage.removeItem('tt-flash'); showToast(flash); }
 
   // ---------- Small page effects ----------
   $$('[data-stagger]').forEach((group) => {
@@ -66,6 +73,60 @@
   if (uptime) {
     let s = Number(uptime.dataset.uptime) || 0;
     setInterval(() => { uptime.textContent = ++s; }, 1000);
+  }
+
+  // ---------- Animations switch (footer) ----------
+  const motionBtn = $('#motion');
+  const syncMotion = () => {
+    if (!motionBtn) return;
+    const on = root.dataset.motion !== 'off';
+    motionBtn.setAttribute('aria-pressed', String(on));
+    motionBtn.querySelector('b').textContent = on ? 'on' : 'off';
+  };
+  motionBtn?.addEventListener('click', () => {
+    const off = root.dataset.motion !== 'off';
+    if (off) root.dataset.motion = 'off'; else delete root.dataset.motion;
+    localStorage.setItem('tt-motion', off ? 'off' : 'on');
+    reduceMotion = motionQuery.matches || off;
+    syncMotion();
+    showToast(off ? 'Animations off' : 'Animations on');
+  });
+  syncMotion();
+
+  // ---------- Desk lamp: dims the room, a warm light follows the pointer ----------
+  const lampBtn = $('#lamp');
+  const light = $('.lamp-light');
+  if (lampBtn && light) {
+    let lx = innerWidth * 0.62, ly = innerHeight * 0.38, tx = lx, ty = ly, lampRaf = 0;
+    const paint = () => { light.style.setProperty('--lx', `${lx}px`); light.style.setProperty('--ly', `${ly}px`); };
+    const glide = () => {
+      // The light lags a little behind the pointer, like a real lamp being swung over.
+      lx += (tx - lx) * (reduceMotion ? 1 : 0.16);
+      ly += (ty - ly) * (reduceMotion ? 1 : 0.16);
+      paint();
+      lampRaf = Math.abs(tx - lx) + Math.abs(ty - ly) > 0.5 ? requestAnimationFrame(glide) : 0;
+    };
+    const aim = (x, y) => { tx = x; ty = y; if (!lampRaf && root.dataset.lamp === 'on') lampRaf = requestAnimationFrame(glide); };
+    window.addEventListener('pointermove', (e) => aim(e.clientX, e.clientY), { passive: true });
+    window.addEventListener('pointerdown', (e) => aim(e.clientX, e.clientY), { passive: true });
+    paint();
+    const syncLamp = () => lampBtn.setAttribute('aria-pressed', String(root.dataset.lamp === 'on'));
+    const toggleLamp = () => {
+      const on = root.dataset.lamp !== 'on';
+      if (on) root.dataset.lamp = 'on'; else delete root.dataset.lamp;
+      localStorage.setItem('tt-lamp', on ? 'on' : 'off');
+      syncLamp();
+      if (!reduceMotion) {
+        lampBtn.classList.remove('pulled'); void lampBtn.offsetWidth; lampBtn.classList.add('pulled');
+        if (on) { light.classList.remove('flicker'); void light.offsetWidth; light.classList.add('flicker'); }
+      }
+      announce(on ? 'Desk lamp on' : 'Desk lamp off');
+    };
+    lampBtn.addEventListener('click', toggleLamp);
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) toggleLamp();
+    });
+    syncLamp();
   }
 
   // ---------- Task form: live note preview ----------
@@ -111,6 +172,21 @@
       desc.textContent = descText;
       desc.hidden = !descText;
 
+      // The red-string chip: which task this note waits for.
+      const waitSel = form.elements.blockedBy;
+      const waitText = waitSel && waitSel.value ? waitSel.selectedOptions[0].text.replace(/ \([^)]*\)$/, '') : '';
+      const chip = ensure('.waiting-chip', () => {
+        const c = document.createElement('span');
+        c.className = 'waiting-chip';
+        c.innerHTML = '<span class="knot" aria-hidden="true"></span><span class="wait-text">Waiting on:</span> <span class="wait-title"></span>';
+        $('.note-title', paper).before(c);
+        return c;
+      });
+      const titleSpan = $('.wait-title', chip);
+      if (titleSpan) titleSpan.textContent = waitText;
+      else chip.lastChild.textContent = ` ${waitText}`;
+      chip.hidden = !waitText;
+
       const prio = $('.prio', paper);
       const level = fd.get('priority') || 'medium';
       prio.className = `prio prio-${level}`;
@@ -119,6 +195,14 @@
     form.addEventListener('input', update);
     form.addEventListener('change', update);
     update();
+
+    // "Pin it": the preview note flies up toward the board before the page changes.
+    form.addEventListener('submit', (e) => {
+      if (reduceMotion || !(new FormData(form).get('title') || '').trim()) return;
+      e.preventDefault();
+      preview.classList.add('fly-off');
+      setTimeout(() => form.submit(), 480);
+    });
   }
 
   // =========================================================
@@ -131,7 +215,196 @@
   const colOf = (status) => $(`.column[data-status="${status}"]`, board);
   const tiltOf = (note) => parseFloat(getComputedStyle(note).getPropertyValue('--tilt')) || 0;
   const settle = () => board.classList.add('settled');
-  setTimeout(settle, reduceMotion ? 0 : $$('.note', board).length * 75 + 1400);
+  const newNote = board.dataset.new ? $(`.note[data-id="${board.dataset.new}"]`, board) : null;
+  const cascade = reduceMotion || newNote ? 0 : $$('.note', board).length * 75 + 1400;
+  if (newNote) settle(); else setTimeout(settle, cascade);
+
+  // ---------- Red strings: what waits for what ----------
+  const svg = $('#strings');
+  const swipeLayout = window.matchMedia('(max-width: 900px)');
+  const NS = 'http://www.w3.org/2000/svg';
+  let strings = [];
+  const anchorOf = (note) => {
+    const r = ($('.pin, .tape', note) || note).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  const el = (tag, cls) => { const e = document.createElementNS(NS, tag); e.setAttribute('class', cls); return e; };
+
+  const drawStrings = () => {
+    if (!svg) return;
+    const br = board.getBoundingClientRect();
+    // Cover the board (all of it, when the columns swipe sideways on a phone),
+    // without letting the layer itself make the board bigger.
+    svg.setAttribute('width', swipeLayout.matches ? board.scrollWidth : board.clientWidth);
+    svg.setAttribute('height', board.clientHeight);
+    const ox = board.scrollLeft - br.left;
+    const oy = board.scrollTop - br.top;
+    const now = performance.now();
+    strings.forEach((s) => {
+      const a = anchorOf(s.from);
+      const b = anchorOf(s.to);
+      const x1 = a.x + ox, y1 = a.y + oy, x2 = b.x + ox, y2 = b.y + oy;
+      // A "twang" makes the string vibrate for a moment (when it is pulled or cleared).
+      let tension = 1;
+      if (s.twang) {
+        const t = (now - s.twang) / 1000;
+        if (t > 1.1) s.twang = 0; else tension = 1 - 0.75 * Math.exp(-t * 4.5) * Math.cos(t * 26);
+      }
+      const dist = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const sag = Math.min(95, 16 + dist * 0.2) * tension;
+      // Strings between notes in the same column bow out into the gap beside it,
+      // so they don't run straight through the writing.
+      const vertical = Math.max(0, 1 - (Math.abs(x2 - x1) / dist) * 2.2);
+      const mx = (x1 + x2) / 2;
+      const side = mx - board.scrollLeft >= board.clientWidth * 0.4 ? -1 : 1;
+      const cx = mx + side * vertical * Math.min(swipeLayout.matches ? 60 : 330, dist * 1.35) * tension;
+      const cy = (y1 + y2) / 2 + sag * (1 - vertical * 0.7);
+      const d = `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      s.line.setAttribute('d', d);
+      s.shadow.setAttribute('d', d);
+      s.k1.setAttribute('cx', x1); s.k1.setAttribute('cy', y1);
+      s.k2.setAttribute('cx', x2); s.k2.setAttribute('cy', y2);
+      s.g.classList.toggle('cleared', s.from.dataset.status === 'done');
+      s.g.classList.toggle('faded', s.from.classList.contains('filtered') || s.to.classList.contains('filtered'));
+    });
+  };
+
+  // Keep redrawing while notes are moving (FLIP slides, landings, drop-ins, twangs).
+  let redrawUntil = 0, redrawing = false, finalDraw = 0;
+  const redrawFor = (ms) => {
+    redrawUntil = Math.max(redrawUntil, performance.now() + ms);
+    // One last draw by timer, in case the browser throttles animation frames (background tabs).
+    clearTimeout(finalDraw);
+    finalDraw = setTimeout(drawStrings, redrawUntil - performance.now() + 60);
+    if (redrawing) return;
+    redrawing = true;
+    const loop = () => {
+      drawStrings();
+      if (performance.now() < redrawUntil || strings.some((s) => s.twang)) requestAnimationFrame(loop);
+      else redrawing = false;
+    };
+    requestAnimationFrame(loop);
+  };
+  const twang = (note) => {
+    if (reduceMotion) return;
+    strings.filter((s) => s.from === note || s.to === note).forEach((s) => { s.twang = performance.now(); });
+    redrawFor(1200);
+  };
+
+  // The chip on a note says whether the task it waits for is done yet.
+  const updateWaiting = () => {
+    strings.forEach((s) => {
+      const chip = $('.waiting-chip', s.to);
+      if (!chip) return;
+      const cleared = s.from.dataset.status === 'done';
+      if (chip.classList.contains('cleared') !== cleared) {
+        chip.classList.toggle('cleared', cleared);
+        $('.wait-text', chip).textContent = cleared ? 'Cleared:' : 'Waiting on:';
+        if (!reduceMotion) chip.animate([{ transform: 'rotate(-2deg) scale(1.25)' }, { transform: 'rotate(-2deg)' }], { duration: 420, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+      }
+    });
+  };
+
+  const buildStrings = ({ animate = false, delay = 0 } = {}) => {
+    if (!svg) return;
+    svg.replaceChildren();
+    strings = [];
+    $$('.note[data-blocked-by]', board).forEach((note) => {
+      const from = $(`.note[data-id="${note.dataset.blockedBy}"]`, board);
+      if (!from) return;
+      const g = el('g', 'string');
+      const shadow = el('path', 'string-shadow');
+      const line = el('path', 'string-line');
+      const k1 = el('circle', 'string-knot');
+      const k2 = el('circle', 'string-knot');
+      k1.setAttribute('r', 3.2); k2.setAttribute('r', 3.2);
+      g.append(shadow, line, k1, k2);
+      svg.append(g);
+      strings.push({ from, to: note, g, line, shadow, k1, k2, twang: 0 });
+    });
+    drawStrings();
+    updateWaiting();
+    if (animate) drawIn(strings, delay);
+  };
+
+  // The string is pulled from one pin to the other.
+  const drawIn = (list, delay = 0) => {
+    if (reduceMotion) return;
+    list.forEach((s, i) => {
+      s.g.style.setProperty('--len', s.line.getTotalLength());
+      s.g.style.setProperty('--sd', `${delay + i * 160}ms`);
+      s.g.classList.add('draw');
+      setTimeout(() => s.g.classList.remove('draw'), delay + i * 160 + 1100);
+    });
+  };
+
+  // Light up a note's strings while you hover or focus it.
+  const lightStrings = (note) => {
+    svg?.classList.toggle('dim', Boolean(note) && strings.some((s) => s.from === note || s.to === note));
+    strings.forEach((s) => s.g.classList.toggle('lit', Boolean(note) && (s.from === note || s.to === note)));
+  };
+  board.addEventListener('pointerover', (e) => { if (!drag) lightStrings(e.target.closest('.note')); });
+  board.addEventListener('pointerleave', () => lightStrings(null));
+  board.addEventListener('focusin', (e) => lightStrings(e.target.closest('.note')));
+  board.addEventListener('focusout', () => lightStrings(null));
+  window.addEventListener('resize', () => redrawFor(200));
+  board.addEventListener('scroll', () => drawStrings(), { passive: true });
+  if (document.fonts?.ready) document.fonts.ready.then(() => drawStrings());
+
+  // ---------- Pin-drop: a newly created note falls in and gets pinned ----------
+  const dust = (x, y) => {
+    for (let k = 0; k < 10; k++) {
+      const p = document.createElement('span');
+      p.className = 'dust';
+      p.style.left = `${x}px`;
+      p.style.top = `${y}px`;
+      document.body.append(p);
+      const ang = (k / 10) * Math.PI * 2 + Math.random() * 0.4;
+      const dist = 26 + Math.random() * 30;
+      p.animate(
+        [{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 0.9 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist * 0.6}px)) scale(1.6)`, opacity: 0 }],
+        { duration: 650 + Math.random() * 250, easing: 'cubic-bezier(.1, .7, .3, 1)' }
+      ).onfinish = () => p.remove();
+    }
+  };
+  const pinDrop = (note) => {
+    const title = JSON.parse(note.dataset.restore).title;
+    note.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (reduceMotion) { announce(`Pinned "${title}"`); return Promise.resolve(); }
+    const tilt = tiltOf(note);
+    const holder = $('.pin, .tape', note);
+    note.classList.add('pinning');
+    const fall = note.animate(
+      [
+        { transform: `translateY(${-innerHeight}px) rotate(${tilt - 28}deg)`, easing: 'cubic-bezier(.55, 0, 1, .45)' },
+        { transform: `translateY(0) rotate(${tilt + 5}deg) scale(1.04, .93)`, offset: 0.6, easing: 'ease-out' },
+        { transform: `translateY(-16px) rotate(${tilt - 3}deg)`, offset: 0.78, easing: 'ease-in' },
+        { transform: `rotate(${tilt}deg)` },
+      ],
+      { duration: 1050, delay: 250, fill: 'backwards' }
+    );
+    return fall.finished.then(() => new Promise((resolve) => {
+      holder.style.opacity = '1';
+      const slam = holder.animate(
+        [
+          { transform: 'translate(46px, -90px) rotate(55deg) scale(2.6)', opacity: 0, easing: 'cubic-bezier(.6, 0, 1, .6)' },
+          { transform: 'translate(0, 0) rotate(0) scale(1.3)', opacity: 1, offset: 0.72 },
+          { transform: 'scale(.82)', offset: 0.86 },
+          { transform: 'none' },
+        ],
+        { duration: 520 }
+      );
+      setTimeout(() => {
+        const r = holder.getBoundingClientRect();
+        dust(r.left + r.width / 2, r.top + r.height / 2);
+        $('.board-frame').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(-1px)' }, { transform: 'none' }], { duration: 260 });
+        note.animate([{ transform: `rotate(${tilt}deg) scale(1.03, .95)` }, { transform: `rotate(${tilt}deg)` }], { duration: 300, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+        announce(`Pinned "${title}"`);
+      }, 380);
+      slam.finished.then(() => { note.classList.remove('pinning'); holder.style.opacity = ''; resolve(); });
+    }));
+  };
+
 
   // ---- Talking to the server (same endpoints the HTML forms use) ----
   const send = async (url, data) => {
@@ -154,10 +427,10 @@
   // ---- Undo history (kept in this browser tab) ----
   const undoBtn = $('#undo');
   let history_ = [];
-  try { history_ = JSON.parse(sessionStorage.getItem('tf-undo')) || []; } catch { history_ = []; }
+  try { history_ = JSON.parse(sessionStorage.getItem('tt-undo')) || []; } catch { history_ = []; }
   const describe = (a) => (a.type === 'move' ? `move "${a.title}"` : `delete "${a.title}"`);
   const syncUndo = () => {
-    sessionStorage.setItem('tf-undo', JSON.stringify(history_.slice(-25)));
+    sessionStorage.setItem('tt-undo', JSON.stringify(history_.slice(-25)));
     if (!undoBtn) return;
     undoBtn.disabled = history_.length === 0;
     undoBtn.title = history_.length ? `Undo ${describe(history_.at(-1))} (Ctrl+Z)` : 'Nothing to undo';
@@ -254,6 +527,9 @@
     refresh(fromCol, true);
     refresh(toCol, true);
     if (to === 'done' && from !== 'done') setTimeout(() => burst(note), 280);
+    updateWaiting();
+    twang(note);
+    redrawFor(900);
     announce(`Moved "${title}" to ${STATUS_LABEL[to]}`);
     if (record) remember({ type: 'move', id: note.dataset.id, from, to, title });
     send(`/tasks/${note.dataset.id}/status?_method=PATCH`, { status: to, redirect: 'board' }).catch(failAndReload);
@@ -304,6 +580,13 @@
     }
 
     flip(() => note.remove());
+    // Its red strings are cut (the server clears them too).
+    $$(`.note[data-blocked-by="${note.dataset.id}"]`, board).forEach((n) => {
+      n.removeAttribute('data-blocked-by');
+      $('.waiting-chip', n)?.remove();
+    });
+    buildStrings();
+    redrawFor(600);
     refresh(col, true);
     nextFocus?.focus();
     announce(`Deleted "${restore.title}". Press Ctrl+Z to undo.`);
@@ -330,9 +613,9 @@
         await send('/tasks', action.restore);
       } catch {
         // The assignee may have been removed since; restore the note without one.
-        await send('/tasks', { ...action.restore, assignee: '' }).catch(failAndReload);
+        await send('/tasks', { ...action.restore, assignee: '', blockedBy: '' }).catch(failAndReload);
       }
-      sessionStorage.setItem('tf-flash', `Restored "${action.title}"`);
+      sessionStorage.setItem('tt-flash', `Restored "${action.title}"`);
       location.reload();
     }
   };
@@ -354,7 +637,7 @@
   const searchCount = $('#search-count');
   const applySearch = () => {
     const q = search.value.trim().toLowerCase();
-    localStorage.setItem('tf-search', search.value);
+    localStorage.setItem('tt-search', search.value);
     let shown = 0;
     const notes = $$('.note', board);
     notes.forEach((n) => {
@@ -364,9 +647,10 @@
       if (hit) shown++;
     });
     searchCount.textContent = q ? `${shown} of ${notes.length}` : '';
+    redrawFor(400);
   };
   if (search) {
-    search.value = localStorage.getItem('tf-search') || '';
+    search.value = localStorage.getItem('tt-search') || '';
     search.addEventListener('input', applySearch);
     search.addEventListener('keydown', (e) => { if (e.key === 'Escape') { search.value = ''; applySearch(); } });
     applySearch();
@@ -438,6 +722,13 @@
     drag.note.style.transform = `rotate(${drag.rot}deg) scale(1.04)`;
     if (drag.cy < 70) window.scrollBy(0, -14);
     else if (drag.cy > window.innerHeight - 70) window.scrollBy(0, 14);
+    // On phones the columns scroll sideways: push the board near its edges.
+    if (board.scrollWidth > board.clientWidth + 4) {
+      const br = board.getBoundingClientRect();
+      if (drag.cx < br.left + 44) board.scrollLeft -= 12;
+      else if (drag.cx > br.right - 44) board.scrollLeft += 12;
+    }
+    drawStrings(); // strings follow the note in your hand
     drag.raf = requestAnimationFrame(frame);
   };
 
@@ -469,6 +760,7 @@
     lastDragEnd = performance.now();
     document.body.style.cursor = '';
     columns.forEach((c) => c.classList.remove('drop-target'));
+    redrawFor(700);
     const toCol = slot.closest('.column');
     const box = slot.getBoundingClientRect();
 
@@ -518,4 +810,33 @@
   // While dragging on a phone, stop the page from scrolling under your finger.
   document.addEventListener('touchmove', (e) => { if (drag?.started) e.preventDefault(); }, { passive: false });
   board.addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
+
+  // ---- Phones: columns swipe sideways; the dots show which one you see ----
+  const dots = $$('.swipe-dots span');
+  const syncDots = () => {
+    const max = board.scrollWidth - board.clientWidth;
+    if (max < 4) return;
+    const i = Math.round((board.scrollLeft / max) * (columns.length - 1));
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  };
+  board.addEventListener('scroll', syncDots, { passive: true });
+  dots.forEach((d, k) => d.addEventListener('click', () => columns[k].scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', inline: 'center', block: 'nearest' })));
+
+  // ---- Start: strings get pulled once the notes have dropped in ----
+  if (newNote) {
+    buildStrings();
+    const mine = strings.filter((s) => s.from === newNote || s.to === newNote);
+    mine.forEach((s) => { s.g.style.transition = 'none'; s.g.style.opacity = '0'; }); // hidden at once, no fade
+    redrawFor(1800);
+    pinDrop(newNote).then(() => {
+      drawStrings();
+      mine.forEach((s) => { s.g.style.transition = ''; s.g.style.opacity = ''; });
+      drawIn(mine);
+      redrawFor(1300);
+      if (newNote.dataset.blockedBy || mine.length) twang(newNote);
+    });
+  } else {
+    buildStrings({ animate: true, delay: reduceMotion ? 0 : $$('.note', board).length * 75 + 700 });
+    redrawFor(cascade + 1200);
+  }
 })();

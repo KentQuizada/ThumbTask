@@ -55,6 +55,13 @@ class MongoTaskRepository extends BaseRepository {
     return Task.countDocuments(this.buildQuery(criteria));
   }
 
+  /** Cuts the red string on every task that waited for a deleted task. */
+  async clearBlocker(taskId) {
+    if (!isValidObjectId(taskId)) return 0;
+    const result = await Task.updateMany({ blockedBy: taskId }, { blockedBy: null });
+    return result.modifiedCount;
+  }
+
   /** Clears the assignee on every task assigned to a deleted member. */
   async unassignMember(memberId) {
     if (!isValidObjectId(memberId)) return 0;

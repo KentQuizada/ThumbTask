@@ -5,13 +5,15 @@ const look = noteLook(task);
 const overdue = isOverdue(task);
 const assigneeName = task.assignee && task.assignee.name;
 const prioMarks = { high: '!!!', medium: '!!', low: '!' };
-const restore = { title: task.title, description: task.description || '', status: task.status, priority: task.priority, dueDate: task.dueDate ? fmtDate(task.dueDate) : '', assignee: task.assignee && task.assignee.id ? task.assignee.id : '', tag: task.tag || '', paper: look.paper, pin: look.pin };
+const blocker = task.blockedBy && locals.lookup ? locals.lookup[task.blockedBy] : null;
+const waiting = blocker && blocker.status !== 'done';
+const restore = { title: task.title, description: task.description || '', status: task.status, priority: task.priority, dueDate: task.dueDate ? fmtDate(task.dueDate) : '', assignee: task.assignee && task.assignee.id ? task.assignee.id : '', tag: task.tag || '', paper: look.paper, pin: look.pin, blockedBy: task.blockedBy || '' };
 %><article class="note" <% if (locals.focusable !== false) { %>tabindex="0"<% } %>
-  data-id="<%= task.id %>" data-status="<%= task.status %>" data-paper="<%= look.paper %>"
+  data-id="<%= task.id %>" data-status="<%= task.status %>" data-paper="<%= look.paper %>"<% if (task.blockedBy) { %> data-blocked-by="<%= task.blockedBy %>"<% } %>
   data-search="<%= [task.title, task.tag, task.description, assigneeName].filter(Boolean).join(' ').toLowerCase() %>"
   data-restore="<%= JSON.stringify(restore) %>"
   style="--tilt: <%= look.tilt %>deg; --i: <%= locals.i || 0 %>"
-  aria-label="<%= task.title %>, <%= labels.status[task.status] %>, <%= labels.priority[task.priority] %> priority<%= overdue ? ', overdue' : '' %>">
+  aria-label="<%= task.title %>, <%= labels.status[task.status] %>, <%= labels.priority[task.priority] %> priority<%= overdue ? ', overdue' : '' %><%= waiting ? `, waiting for ${blocker.title}` : '' %>">
   <% if (look.pin === 'tape') { %><span class="tape"></span><% } else { %><span class="pin pin-<%= look.pin %>"></span><% } %>
   <div class="swing">
     <div class="paper paper-<%= look.paper %>">
@@ -22,6 +24,7 @@ const restore = { title: task.title, description: task.description || '', status
         </div>
       <% } %>
       <% if (overdue) { %><span class="overdue-flag">Overdue!</span><% } %>
+      <% if (task.blockedBy && blocker) { %><span class="waiting-chip <%= waiting ? '' : 'cleared' %>" title="Waits for: <%= blocker.title %>"><span class="knot" aria-hidden="true"></span><span class="wait-text"><%= waiting ? 'Waiting on' : 'Cleared' %>:</span> <%= blocker.title %></span><% } %>
       <% if (task.tag) { %><span class="note-tag" style="--tc: hsl(<%= hue(task.tag) %> 60% 70%)"><%= task.tag %></span><% } %>
       <h3 class="note-title"><a href="/tasks/<%= task.id %>" draggable="false" style="color: inherit; text-decoration: none"><span><%= task.title %></span></a></h3>
       <% if (task.description) { %><p class="note-desc"><%= task.description %></p><% } %>

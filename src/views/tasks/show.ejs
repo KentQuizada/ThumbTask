@@ -24,6 +24,10 @@
       </dd>
       <dt>Due date</dt><dd style="<%= isOverdue(task) ? 'color: var(--red-ink)' : '' %>"><%= fmtDate(task.dueDate) || '—' %><%= isOverdue(task) ? ' (overdue!)' : '' %></dd>
       <dt>Tag</dt><dd><%= task.tag || '—' %></dd>
+      <dt>Waits for</dt>
+      <dd><% if (blocker) { %><a class="string-link <%= blocker.status === 'done' ? 'cleared' : '' %>" href="/tasks/<%= blocker.id %>"><span class="knot" aria-hidden="true"></span><%= blocker.title %></a> <span class="badge status-<%= blocker.status %>"><%= labels.status[blocker.status] %></span><% } else { %>—<% } %></dd>
+      <dt>Holding up</dt>
+      <dd><% if (holdingUp.length) { %><% holdingUp.forEach(t => { %><a class="string-link" href="/tasks/<%= t.id %>"><span class="knot" aria-hidden="true"></span><%= t.title %></a><% }) %><% } else { %>—<% } %></dd>
       <dt>Created</dt><dd><%= fmtDateTime(task.createdAt) %></dd>
       <dt>Last updated</dt><dd><%= fmtDateTime(task.updatedAt) %></dd>
       <dt>ID</dt><dd><code><%= task.id %></code></dd>

@@ -1,43 +1,43 @@
 # ------------------------------------------------------------
-# TaskFlow - Docker Compose
+# ThumbTask - Docker Compose
 # Services:  web (Node.js app)  +  mongo (MongoDB database)
 # Optional:  mongo-express (database admin UI, `--profile tools`)
 #
 # Values like ${MONGO_ROOT_PASSWORD} come from the .env file
 # (copy .env.example to .env first). .env is never committed.
 # ------------------------------------------------------------
-name: taskflow
+name: thumbtask
 
 services:
   web:
     build: .
-    image: taskflow-web:1.0
-    container_name: taskflow-web
+    image: thumbtask-web:1.0
+    container_name: thumbtask-web
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:3000"          # host:container  -> open http://localhost:8080
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
-      APP_NAME: ${APP_NAME:-TaskFlow}
+      APP_NAME: ${APP_NAME:-ThumbTask}
       REPOSITORY_DRIVER: mongo
       SEED_ON_START: ${SEED_ON_START:-true}
       # "mongo" below is the service name; Compose's network DNS resolves it.
-      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB_NAME:-taskflow}?authSource=admin
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB_NAME:-thumbtask}?authSource=admin
     depends_on:
       mongo:
         condition: service_healthy        # wait until MongoDB answers ping
     networks:
-      - taskflow-net
+      - thumbtask-net
 
   mongo:
     image: mongo:7
-    container_name: taskflow-mongo
+    container_name: thumbtask-mongo
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-taskflow}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-thumbtask}
     volumes:
       - mongo-data:/data/db               # named volume = data survives container removal
     healthcheck:
@@ -47,7 +47,7 @@ services:
       retries: 5
       start_period: 20s
     networks:
-      - taskflow-net
+      - thumbtask-net
     # No "ports:" on purpose — the database is reachable only inside the
     # Compose network, not from the host. Uncomment for local debugging:
     # ports:
@@ -55,7 +55,7 @@ services:
 
   mongo-express:
     image: mongo-express:1
-    container_name: taskflow-mongo-express
+    container_name: thumbtask-mongo-express
     profiles: ["tools"]                   # started only with: docker compose --profile tools up -d
     restart: unless-stopped
     ports:
@@ -69,13 +69,13 @@ services:
       mongo:
         condition: service_healthy
     networks:
-      - taskflow-net
+      - thumbtask-net
 
 volumes:
   mongo-data:
-    name: taskflow-mongo-data
+    name: thumbtask-mongo-data
 
 networks:
-  taskflow-net:
-    name: taskflow-net
+  thumbtask-net:
+    name: thumbtask-net
     driver: bridge

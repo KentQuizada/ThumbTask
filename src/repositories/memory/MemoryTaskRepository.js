@@ -36,6 +36,14 @@ class MemoryTaskRepository extends MemoryRepository {
     return this.filter([...this.items.values()], criteria).length;
   }
 
+  async clearBlocker(taskId) {
+    let changed = 0;
+    for (const task of this.items.values()) {
+      if (task.blockedBy === taskId) { task.blockedBy = null; changed++; }
+    }
+    return changed;
+  }
+
   async unassignMember(memberId) {
     let changed = 0;
     for (const task of this.items.values()) {

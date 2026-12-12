@@ -17,6 +17,8 @@
   <% }) %>
 </section>
 
+<div class="dash-row">
+<div class="dash-main">
 <section class="index-card progress-note reveal" style="--i: 6">
   <span class="tape"></span>
   <div class="pct"><span data-count="<%= stats.completion %>"><%= stats.completion %></span>%</div>
@@ -30,9 +32,7 @@
     <div class="legend"><span><i style="background:#43a047"></i>Done</span><span><i style="background:#fb8c00"></i>In Progress</span><span><i style="background:#90a4ae"></i>To Do</span></div>
   </div>
 </section>
-
-<div class="grid-2">
-  <section class="sheet reveal tilt-l" style="--i: 7">
+  <section class="sheet reveal tilt-l" style="--i: 8">
     <span class="pin pin-blue"></span>
     <h2>Recent tasks</h2>
     <% if (!recentTasks.length) { %><p class="muted">No tasks yet.</p><% } %>
@@ -49,7 +49,40 @@
     <a class="link" href="/tasks">See every task →</a>
   </section>
 
-  <section class="receipt reveal tilt-r" style="--i: 8; margin-top: 0">
+</div>
+
+<section class="wall-calendar reveal" style="--i: 7" aria-label="Calendar: <%= calendar.weekday %>, <%= calendar.month %> <%= calendar.day %>">
+  <span class="pin pin-red"></span>
+  <div class="cal-binding" aria-hidden="true"><i></i><i></i></div>
+  <div class="cal-pages">
+    <div class="cal-page today">
+      <div class="cal-month"><%= calendar.month %> <%= calendar.year %></div>
+      <div class="cal-day"><%= calendar.day %></div>
+      <div class="cal-weekday"><%= calendar.weekday %></div>
+    </div>
+    <div class="cal-page torn" aria-hidden="true">
+      <div class="cal-month"><%= calendar.month %> <%= calendar.year %></div>
+      <div class="cal-day"><%= calendar.yesterday %></div>
+      <div class="cal-weekday">Yesterday</div>
+    </div>
+  </div>
+  <ol class="cal-week" aria-label="Tasks due in the next 7 days">
+    <% calendar.week.forEach((w, i) => { %>
+      <li class="<%= i === 0 ? 'is-today' : '' %>" style="--d: <%= i %>"><span class="dow"><%= w.dow %></span><span class="num"><%= w.day %></span><% if (w.count) { %><span class="dot" title="<%= w.count %> due"><%= w.count %></span><% } %></li>
+    <% }) %>
+  </ol>
+  <h2 class="cal-title">Due this week</h2>
+  <% if (!calendar.due.length) { %><p class="cal-none">Nothing due. Enjoy the quiet week!</p><% } %>
+  <ul class="cal-due">
+    <% calendar.due.forEach((t, i) => { %>
+      <li style="--d: <%= i %>"><span class="when <%= t.overdue ? 'overdue' : t.today ? 'today' : '' %>"><%= t.label %></span><a href="/tasks/<%= t.id %>"><%= t.title %></a></li>
+    <% }) %>
+  </ul>
+  <% if (calendar.more) { %><a class="link cal-more" href="/tasks">+ <%= calendar.more %> more →</a><% } %>
+</section>
+</div>
+
+  <section class="receipt reveal tilt-r" style="--i: 9">
     <span class="tape"></span>
     <h2>Activity</h2>
     <div class="meta">Recorded by the Observer pattern</div>
@@ -63,5 +96,4 @@
     <hr>
     <a class="link" href="/activity">Full activity log →</a>
   </section>
-</div>
 <%- include('partials/footer') %>

@@ -40,7 +40,7 @@ class TaskService {
   async update(id, input) {
     const before = await this.tasks.findById(id);
     if (!before) return null;
-    const data = await this.validate(input);
+    const data = await this.validate(input, id);
     const task = await this.tasks.update(id, data);
     this.events.publish(EVENTS.TASK_UPDATED, { task });
     if (before.status !== task.status) {
@@ -62,6 +62,7 @@ class TaskService {
   async remove(id) {
     const task = await this.tasks.findById(id);
     if (!task) return false;
+    await this.tasks.clearBlocker(id);
     await this.tasks.delete(id);
     this.events.publish(EVENTS.TASK_DELETED, { task });
     return true;
@@ -80,7 +81,7 @@ class TaskService {
   }
 
   /** Validates and normalises form input. Same rules for every storage driver. */
-  async validate(input = {}) {
+  async validate(input = {}, currentId = null) {
     const errors = {};
     const title = String(input.title || '').trim();
     if (!title) errors.title = 'Title is required';
@@ -114,8 +115,30 @@ class TaskService {
       else assignee = member.id;
     }
 
+    // Red string: the task this one waits for. It must exist and must not lead back to this task.
+    let blockedBy = null;
+    if (input.blockedBy) {
+      const blocker = await this.tasks.findById(input.blockedBy);
+      if (!blocker) errors.blockedBy = 'That task does not exist';
+      else if (currentId && blocker.id === String(currentId)) errors.blockedBy = 'A task cannot wait for itself';
+      else if (currentId && (await this.leadsTo(blocker, String(currentId)))) errors.blockedBy = 'That would tie the strings in a loop';
+      else blockedBy = blocker.id;
+    }
+
     if (Object.keys(errors).length) throw new ValidationError(errors);
-    return { title, description: String(input.description || '').trim(), status, priority, dueDate, assignee, tag, paper, pin };
+    return { title, description: String(input.description || '').trim(), status, priority, dueDate, assignee, tag, paper, pin, blockedBy };
+  }
+
+  /** Follows the red strings from `task`; true if they reach `targetId`. */
+  async leadsTo(task, targetId) {
+    const seen = new Set();
+    let current = task;
+    while (current && current.blockedBy && !seen.has(current.id)) {
+      if (current.blockedBy === targetId) return true;
+      seen.add(current.id);
+      current = await this.tasks.findById(current.blockedBy);
+    }
+    return false;
   }
 }
 

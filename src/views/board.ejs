@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Task Board</h1>
-    <p class="sub">Drag a note to move it. Hover to make it swing.</p>
+    <p class="sub">Drag a note to move it. Red strings show what waits for what.</p>
   </div>
   <div class="tools">
     <button type="button" class="btn" id="undo" disabled title="Undo (Ctrl+Z)"><%- include('partials/icon', { name: 'back' }) %>Undo <kbd>Ctrl+Z</kbd></button>
@@ -18,17 +18,28 @@
   <span class="hint">Keyboard: <kbd>Tab</kbd> to a note, <kbd>←</kbd> <kbd>→</kbd> to move it, <kbd>Del</kbd> to delete</span>
 </div>
 
+<% const empties = { todo: 'All clear! Pin a new note.', in_progress: 'Nobody is on anything yet.', done: 'Finish a task to see it here.' }; %>
 <div class="board-frame">
-  <div class="board" id="board">
+  <div class="board" id="board" data-new="<%= newId %>">
+    <svg class="strings" id="strings" aria-hidden="true"></svg>
     <% let n = 0; columns.forEach((col) => { %>
       <section class="column" data-status="<%= col.status %>" aria-label="<%= labels.status[col.status] %>">
         <div class="col-head"><span class="col-label"><%= labels.status[col.status] %><span class="col-count"><%= col.tasks.length %></span></span></div>
-        <p class="col-empty <%= col.tasks.length ? 'hidden' : '' %>">Nothing pinned here yet</p>
+        <div class="col-empty <%= col.tasks.length ? 'hidden' : '' %>">
+          <svg class="doodle" viewBox="0 0 160 120" aria-hidden="true">
+            <path class="d-note" pathLength="1" d="M38 30 L122 26 L126 98 L42 102 Z"/>
+            <path class="d-lines" pathLength="1" d="M54 52 Q80 49 108 50 M54 66 Q76 64 100 65 M54 80 Q70 79 86 80"/>
+            <g class="d-pin"><circle cx="84" cy="24" r="8"/><path d="M84 32 L86 44"/></g>
+            <% if (col.status === 'done') { %><path class="d-extra" pathLength="1" d="M56 66 l12 12 l26 -28"/><% } else if (col.status === 'in_progress') { %><path class="d-extra" pathLength="1" d="M132 44 q10 -6 14 4 q-4 10 -14 4"/><% } else { %><path class="d-extra" pathLength="1" d="M20 20 l6 6 M14 34 l9 0 M20 48 l6 -6"/><% } %>
+          </svg>
+          <p><%= empties[col.status] %></p>
+        </div>
         <% col.tasks.forEach((task) => { %>
           <%- include('partials/note', { task, i: n++, tools: true }) %>
         <% }) %>
       </section>
     <% }) %>
   </div>
+  <div class="swipe-dots" aria-hidden="true"><% columns.forEach((col, i) => { %><span class="<%= i === 0 ? 'on' : '' %>"></span><% }) %></div>
 </div>
 <%- include('partials/footer') %>

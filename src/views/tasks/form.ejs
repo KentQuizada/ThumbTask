@@ -48,6 +48,13 @@
         <input name="tag" value="<%= task.tag || '' %>" maxlength="24" placeholder="e.g. docker, docs, testing">
         <% if (errors.tag) { %><span class="error"><%= errors.tag %></span><% } %>
       </label>
+      <label>Waits for <span class="hint-inline">(a red string ties this note to the task it waits for)</span>
+        <select name="blockedBy">
+          <option value="">Nothing, it can start now</option>
+          <% allTasks.filter(t => t.id !== task.id).forEach(t => { %><option value="<%= t.id %>" <%= String(task.blockedBy || '') === t.id ? 'selected' : '' %>><%= t.title %> (<%= labels.status[t.status] %>)</option><% }) %>
+        </select>
+        <% if (errors.blockedBy) { %><span class="error"><%= errors.blockedBy %></span><% } %>
+      </label>
       <fieldset>
         <legend>Paper</legend>
         <div class="picker">

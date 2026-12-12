@@ -1,7 +1,7 @@
 {
-  "name": "taskflow",
+  "name": "thumbtask",
   "version": "1.0.0",
-  "description": "TaskFlow - a Dockerized Task Management System (IT 120 Final Project)",
+  "description": "ThumbTask - a Dockerized Task Management System (IT 120 Final Project)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
