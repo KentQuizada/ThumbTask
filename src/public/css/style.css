@@ -108,6 +108,30 @@ code { font-family: var(--type); background: rgba(0, 0, 0, .06); padding: 1px 6p
 @keyframes tack-in { from { opacity: 0; transform: translate(18px, -26px) rotate(40deg) scale(1.5); } 70% { opacity: 1; transform: translateY(2px) scale(.9); } }
 @keyframes tack-wiggle { 25% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } }
 
+/* ---------- Desk lamp: pull the cord (or press L); the room dims and a warm light follows the pointer ----------
+   The cord hangs from the shelf at the top right, above the season decorations. */
+.lamp-cord { position: fixed; top: calc(var(--bar-h, 64px) - 4px); right: 14px; z-index: 153; width: 26px; height: 62px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 0; }
+.lamp-cord .cord { position: absolute; left: 12px; top: 0; width: 2px; height: 44px; background: repeating-linear-gradient(#e2d3ae 0 3px, #b9a67e 3px 6px); }
+.lamp-cord .bead { position: absolute; left: 5px; top: 42px; width: 16px; height: 18px; border-radius: 50% 50% 45% 45%; background: radial-gradient(circle at 35% 30%, #fff6d0 0 2px, #e0b44c 5px, #8a6212); box-shadow: 0 3px 4px rgba(0, 0, 0, .4); transition: box-shadow .4s, background .4s; }
+.lamp-cord:hover { animation: cord-sway 1.2s ease-in-out; }
+.lamp-cord.pulled { animation: cord-pull .6s var(--spring); }
+.lamp-cord:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 2px; }
+html[data-lamp="on"] .lamp-cord .bead { background: radial-gradient(circle at 35% 30%, #fffbe6 0 3px, #ffd35c 6px, #b07d00); box-shadow: 0 0 14px 5px rgba(255, 210, 90, .75); }
+@keyframes cord-pull { 35% { transform: translateY(18px); } }
+@keyframes cord-sway { 25% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 85% { transform: rotate(2deg); } }
+.lamp-light {
+  position: fixed; inset: 0; z-index: 150; pointer-events: none; opacity: 0; transition: opacity .6s ease; mix-blend-mode: multiply;
+  background: radial-gradient(circle 440px at var(--lx, 60%) var(--ly, 40%), #fff7e8 0%, #f7e2c2 30%, #8f6e50 72%, #3a2b1f 100%);
+}
+html[data-lamp="on"] .lamp-light { opacity: 1; }
+.lamp-light.flicker { animation: flicker 1s linear; }
+@keyframes flicker { 0% { opacity: 0; } 8% { opacity: .9; } 12% { opacity: .15; } 20% { opacity: 1; } 25% { opacity: .35; } 38% { opacity: 1; } 100% { opacity: 1; } }
+
+/* ---------- Developers on the System page ---------- */
+.devs { margin-top: 2.4rem; }
+.devs-title { display: inline-block; margin-bottom: 1.4rem; font: 1.35rem var(--marker); color: var(--ink); background: rgba(250, 244, 226, .94); padding: .35rem 1.1rem; clip-path: var(--tape-edge); transform: rotate(-1deg); }
+.devs .polaroid .name { display: block; margin-top: .6rem; font: 700 1.45rem/1.1 var(--hand); color: var(--ink-blue); }
+
 /* ---------- Seasons: the board changes with the time of year ----------
    Four layers, all click-through: a tint (multiply, so the cork shows through and the middle stays bright),
    a light (screen: sun, frost or a warm glow at the corners), a decoration hanging under the shelf,

@@ -53,6 +53,13 @@ function createApp(config, { logger = console } = {}) {
   }
 
   app.locals.appName = config.appName;
+  // The team that built ThumbTask (shown in the footer and on the System page).
+  app.locals.developers = [
+    // Add a surname or a role (e.g. role: 'Backend') and it shows up on the System page.
+    { name: 'Kent', role: '' },
+    { name: 'Cedric', role: '' },
+    { name: 'Melykris', role: '' },
+  ];
   // Changes on every start, so browsers fetch fresh CSS/JS after a rebuild.
   app.locals.assetVersion = Date.now().toString(36);
   app.locals.labels = {

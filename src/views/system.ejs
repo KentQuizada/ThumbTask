@@ -21,4 +21,17 @@
     <dt>Health check</dt><dd><a href="/health">/health</a> (Docker checks it every 15 s)</dd>
   </dl>
 </section>
+<section class="devs" aria-labelledby="devs-title">
+  <h2 class="devs-title" id="devs-title">Developed by</h2>
+  <div class="polaroids" data-stagger>
+    <% developers.forEach((d, i) => { %>
+      <article class="polaroid reveal">
+        <% if (i % 2) { %><span class="tape"></span><% } else { %><span class="pin pin-<%= ['red', 'blue', 'green'][i % 3] %>"></span><% } %>
+        <div class="photo" style="--h: <%= hue(d.name) %>"><span><%= initials(d.name) %></span></div>
+        <span class="name"><%= d.name %></span>
+        <div class="role"><%= d.role || 'Developer' %></div>
+      </article>
+    <% }) %>
+  </div>
+</section>
 <%- include('partials/footer') %>

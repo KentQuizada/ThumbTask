@@ -93,6 +93,46 @@
   });
   syncMotion();
 
+  // ---------- Desk lamp: dims the room, a warm light follows the pointer ----------
+  const lampBtn = $('#lamp');
+  const light = $('.lamp-light');
+  if (lampBtn && light) {
+    let lx = innerWidth * 0.62, ly = innerHeight * 0.38, tx = lx, ty = ly, lampRaf = 0;
+    const paint = () => { light.style.setProperty('--lx', `${lx}px`); light.style.setProperty('--ly', `${ly}px`); };
+    const glide = () => {
+      // The light lags a little behind the pointer, like a real lamp being swung over.
+      lx += (tx - lx) * (reduceMotion ? 1 : 0.16);
+      ly += (ty - ly) * (reduceMotion ? 1 : 0.16);
+      paint();
+      lampRaf = Math.abs(tx - lx) + Math.abs(ty - ly) > 0.5 ? requestAnimationFrame(glide) : 0;
+    };
+    const aim = (x, y) => { tx = x; ty = y; if (!lampRaf && root.dataset.lamp === 'on') lampRaf = requestAnimationFrame(glide); };
+    window.addEventListener('pointermove', (e) => aim(e.clientX, e.clientY), { passive: true });
+    window.addEventListener('pointerdown', (e) => aim(e.clientX, e.clientY), { passive: true });
+    paint();
+    const syncLamp = () => lampBtn.setAttribute('aria-pressed', String(root.dataset.lamp === 'on'));
+    // Restart a one-shot CSS animation by taking its class off and putting it back.
+    const replay = (el, cls) => { el.classList.toggle(cls, false); void el.offsetWidth; el.classList.toggle(cls, true); };
+    const toggleLamp = () => {
+      const on = root.dataset.lamp !== 'on';
+      if (on) root.dataset.lamp = 'on'; else delete root.dataset.lamp;
+      localStorage.setItem('tt-lamp', on ? 'on' : 'off');
+      syncLamp();
+      if (!reduceMotion) {
+        replay(lampBtn, 'pulled');
+        if (on) replay(light, 'flicker');
+      }
+      announce(on ? 'Desk lamp on' : 'Desk lamp off');
+    };
+    lampBtn.addEventListener('click', toggleLamp);
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'l' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      toggleLamp();
+    });
+    syncLamp();
+  }
+
   // ---------- Seasons: petals, sunshine, leaves or snow drift over the board ----------
   // The decoration hangs under the wooden shelf, so it follows the shelf's height (it wraps on phones).
   const bar = $('.topbar');

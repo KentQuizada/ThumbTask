@@ -4,7 +4,8 @@
 
 ThumbTask is a web-based task management system built with **Node.js, Express, EJS and MongoDB**. It is packaged and deployed with **Docker** and **Docker Compose**. It implements the **Repository** design pattern, our main pattern, and uses the **Observer** pattern for the activity log. It also follows an **MVC** folder structure.
 
-> Group members: Kent, Cedric, Melykris
+> Developed by **Kent**, **Cedric** and **Melykris**. Their names also appear in the footer of every page and on the System page
+> (edit the `developers` list in `src/app.js` to add surnames or roles).
 
 ![ThumbTask board](screenshots/board.png)
 
@@ -33,6 +34,7 @@ ThumbTask is a web-based task management system built with **Node.js, Express, E
 | Team members | Add, edit and remove members. Removing a member un-assigns their tasks |
 | Dashboard | Task counts, a completion bar, a wall calendar of what is due this week, recent tasks and recent activity |
 | Seasons | Pick a season at the top right (or press **S**): spring petals with a flower vine, summer sunshine with party flags, autumn leaves with a leaf garland, or winter snow with icicles on the shelf. Pick it again to turn it off |
+| Desk lamp | Pull the cord hanging under the shelf at the top right (or press **L**): the room dims and a warm lamp light follows your pointer |
 | Members | Each member gets a polaroid that develops as the page loads. Upload a photo (click or drop it on the polaroid); it is cropped and shrunk in the browser, stored in MongoDB and shown on every note they are assigned to |
 | Comfort | Footer switch turns animations off (also follows the system's reduce-motion setting). On phones the columns become swipeable pages |
 | Activity log | Records every change automatically (Observer pattern) |
@@ -242,9 +244,11 @@ thumbtask/
 
 ## The ad
 
-[`promo/ThumbTask-Ad.mp4`](promo/ThumbTask-Ad.mp4) is a 33-second ad drawn on the same cork board as the app.
-The music is original, written in code with the Web Audio API in [`promo/music.js`](promo/music.js) (120 BPM, C major),
-and every pin pop, string twang, stamp and camera click in the picture lands on its beat.
+[`promo/ThumbTask-Ad.mp4`](promo/ThumbTask-Ad.mp4) is a 33-second ad (1080p, with sound). It opens in a dark room: the desk-lamp
+cord is pulled, the bulb flickers on over the ThumbTask tag, and the beat drops into the board. Then come the seasons, the features,
+desk-lamp mode, Docker, the people who built it, and the end card, until the lamp clicks off again.
+The music is original, written in code with the Web Audio API in [`promo/music.js`](promo/music.js) (future funk, 120 BPM),
+and every pin pop, string twang, stamp, cut and lamp click in the picture lands on its beat.
 To play it live in a browser instead, open [`promo/index.html`](promo/index.html) through any local web server and press **Play**.
 
 ## Running the tests

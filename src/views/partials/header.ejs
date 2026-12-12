@@ -9,7 +9,7 @@
   <link rel="preload" href="/fonts/permanent-marker/permanent-marker-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css?v=<%= assetVersion %>">
   <script src="/js/app.js?v=<%= assetVersion %>" defer></script>
-  <script>(function () { try { var d = document.documentElement; var s = localStorage.getItem('tt-season'); if (/^(spring|summer|autumn|winter)$/.test(s || '')) d.dataset.season = s; if (localStorage.getItem('tt-motion') === 'off') d.dataset.motion = 'off'; } catch (e) {} })();</script>
+  <script>(function () { try { var d = document.documentElement; if (localStorage.getItem('tt-lamp') === 'on') d.dataset.lamp = 'on'; var s = localStorage.getItem('tt-season'); if (/^(spring|summer|autumn|winter)$/.test(s || '')) d.dataset.season = s; if (localStorage.getItem('tt-motion') === 'off') d.dataset.motion = 'off'; } catch (e) {} })();</script>
 </head>
 <body>
 <header class="topbar">
@@ -32,6 +32,8 @@
 <div class="season-light" aria-hidden="true"></div>
 <div class="season-trim" aria-hidden="true"></div>
 <div class="season-fx" aria-hidden="true"></div>
+<div class="lamp-light" aria-hidden="true"></div>
+<button type="button" class="lamp-cord" id="lamp" aria-pressed="false" title="Desk lamp (L)"><span class="sr-only">Desk lamp</span><span class="cord" aria-hidden="true"></span><span class="bead" aria-hidden="true"></span></button>
 <% const messages = { created: 'Note pinned!', updated: 'Changes saved.', deleted: 'Deleted.', status: 'Status updated.' }; %>
 <% if (msg && messages[msg]) { %>
   <div class="toast" role="status"><span class="pin pin-blue"></span><%= messages[msg] %><button class="toast-close" aria-label="Dismiss">×</button></div>
