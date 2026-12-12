@@ -8,6 +8,7 @@ npm-debug.log
 docs
 tests
 screenshots
+promo
 *.md
 Dockerfile
 .dockerignore

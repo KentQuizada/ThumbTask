@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThumbTask · the ad</title>
+<!--
+  A 33-second ad for ThumbTask, drawn on the same cork board as the app.
+  Every movement is a pure function of time (renderAt(t)), and every hit lands on the beat of music.js,
+  so the picture and the music always line up, live in the browser or frame by frame for the MP4.
+  Open this file in a browser and press Play.
+-->
+<style>
+@font-face { font-family: "Caveat"; font-weight: 700; src: url("fonts/caveat-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Permanent Marker"; src: url("fonts/permanent-marker-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Special Elite"; src: url("fonts/special-elite-latin-400-normal.woff2") format("woff2"); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #140d07; overflow: hidden; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; overflow: hidden; background: #b98a52; transform-origin: 50% 50%; }
+#world { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.cork { position: absolute; inset: -60px; background-color: #c08f57;
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .62 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='640'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.01' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .96  0 0 0 0 .8  0 0 0 0 .55  0 0 0 .3 0'/></filter><rect width='640' height='640' filter='url(%23m)'/></svg>"); }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 72% 68% at 50% 48%, transparent 55%, rgba(38, 18, 4, .5) 100%); }
+#black { position: absolute; inset: 0; background: #0d0804; pointer-events: none; }
+.group { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 50% 50%; }
+.abs { position: absolute; left: 0; top: 0; }
+
+/* Paper tag with the name, like the app's logo */
+.tagwrap { filter: drop-shadow(0 18px 16px rgba(30, 12, 0, .4)); transform-origin: 50% 0; }
+.tag { padding: 40px 110px 46px; background: #f7efdc; clip-path: polygon(1.5% 9%, 98% 0, 100% 88%, 97% 100%, 2.5% 97%, 0 14%); }
+.tag .word { display: block; font: 150px/1 "Permanent Marker"; color: #2a1d12; letter-spacing: 3px; }
+.end .tag .word { font-size: 170px; }
+.tack { width: 96px; height: 120px; filter: drop-shadow(6px 12px 6px rgba(0, 0, 0, .35)); }
+.tagline { font: 700 92px/1 "Caveat"; color: #fff8e6; text-shadow: 0 4px 0 rgba(60, 30, 5, .35), 0 10px 24px rgba(30, 12, 0, .45); white-space: nowrap; }
+.subline { font: 34px/1 "Special Elite"; color: #2a1d12; background: rgba(250, 244, 226, .92); padding: 12px 30px; clip-path: polygon(0 10%, 2% 0, 98% 6%, 100% 92%, 97% 100%, 1% 94%); white-space: nowrap; }
+
+/* The board */
+.frame { width: 1640px; height: 800px; border: 26px solid #6b4423; border-radius: 16px; background: rgba(110, 70, 30, .1);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25), inset 0 14px 34px rgba(0, 0, 0, .35), 0 24px 44px rgba(30, 12, 0, .4); }
+.frame .div { position: absolute; top: 30px; bottom: 30px; border-left: 3px dashed rgba(70, 40, 15, .35); }
+.frame .d1 { left: 33.3%; } .frame .d2 { left: 66.6%; }
+.colhead { font: 46px/1 "Permanent Marker"; color: #1f2a44; background: var(--c); padding: 12px 34px; box-shadow: 0 6px 10px rgba(0, 0, 0, .25); white-space: nowrap; }
+.colhead::before, .colhead::after { content: ""; position: absolute; top: -16px; width: 70px; height: 30px; background: rgba(244, 232, 200, .85); }
+.colhead::before { left: -24px; transform: rotate(-28deg); } .colhead::after { right: -24px; transform: rotate(28deg); }
+.note { width: 340px; height: 240px; padding: 22px 24px; color: #1f2a44; box-shadow: 0 14px 22px rgba(30, 12, 0, .3), 0 2px 3px rgba(0, 0, 0, .2); }
+.note.pink { background: #ffc4da; } .note.yellow { background: #fff27a; } .note.mint { background: #c2f0d6; } .note.blue { background: #c8e4ff; }
+.note.lined { background: #fdfcf7 repeating-linear-gradient(transparent 0 33px, #b9d3ee 33px 35px); }
+.note .pin { position: absolute; left: 50%; top: -15px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #fff 0 3px, var(--pc) 9px, var(--pd)); box-shadow: 3px 8px 6px rgba(0, 0, 0, .35); }
+.note .kind { display: inline-block; font: 15px/1 "Special Elite"; letter-spacing: .14em; padding: 6px 10px; background: rgba(255, 255, 255, .6); color: #3b4a6b; }
+.note .title { margin-top: 10px; font: 700 42px/1.0 "Caveat"; }
+.note .title span { position: relative; }
+.note .strike { position: absolute; left: -4px; top: 52%; height: 4px; width: 0; background: rgba(198, 40, 40, .85); border-radius: 2px; }
+.note .wait { position: absolute; left: 20px; bottom: 64px; font: 14px/1 "Special Elite"; color: #b71c1c; background: rgba(255, 255, 255, .75); border: 2px dashed rgba(198, 40, 40, .6); padding: 6px 9px; white-space: nowrap; transform-origin: 0 50%; }
+.note .wait.cleared { color: #1b5e20; border-color: rgba(46, 125, 50, .6); }
+.note .foot { position: absolute; left: 24px; right: 22px; bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; font: 17px "Special Elite"; color: #5a4a3a; }
+.av { width: 50px; height: 58px; background: #fff; padding: 5px 5px 11px; box-shadow: 0 3px 5px rgba(0, 0, 0, .3); }
+.av b { display: grid; place-items: center; width: 40px; height: 42px; color: #fff; font: 22px "Permanent Marker"; background: var(--h); }
+.stamp { position: absolute; right: 18px; bottom: 58px; font: 46px/1 "Permanent Marker"; color: #c62828; border: 6px solid #c62828; border-radius: 10px; padding: 4px 16px 0; background: rgba(255, 255, 255, .25); transform: rotate(-13deg); }
+#strings path { fill: none; stroke: #b71c1c; stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .35)); }
+.cursor { width: 64px; height: 64px; filter: drop-shadow(3px 6px 4px rgba(0, 0, 0, .4)); transform-origin: 20% 10%; }
+
+/* Polaroids */
+.polaroid { background: #fbfaf6; padding: 16px 16px 70px; box-shadow: 0 22px 34px rgba(25, 10, 0, .45), 0 2px 4px rgba(0, 0, 0, .25); }
+.polaroid img { display: block; width: 100%; height: auto; }
+.polaroid .pcap { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 700 46px/1 "Caveat"; color: #2a2a2a; }
+.polaroid .ptape { position: absolute; top: -20px; left: 50%; width: 150px; height: 40px; margin-left: -75px; background: rgba(244, 232, 200, .85); transform: rotate(-3deg); }
+.term { width: 960px; padding: 34px 48px 38px; background: #fffdf5 repeating-linear-gradient(transparent 0 46px, #c9dcef 46px 48px); box-shadow: 0 22px 34px rgba(25, 10, 0, .45); font: 50px/1.3 "Special Elite"; color: #1f2a44; white-space: pre; }
+.term .caret { display: inline-block; width: 26px; height: 50px; margin-left: 4px; vertical-align: -8px; background: #1f2a44; }
+.term .hint { font: 700 44px/1.2 "Caveat"; color: #b71c1c; }
+
+/* Caption: a strip of masking tape with handwriting */
+.cap { font: 700 64px/1 "Caveat"; color: #2a1d12; background: rgba(250, 244, 226, .96); padding: 14px 46px 18px; white-space: nowrap; transform-origin: 50% 0;
+  clip-path: polygon(0 8%, 3% 0, 97% 5%, 100% 0, 99% 94%, 96% 100%, 2% 95%, 0 100%); box-shadow: 0 10px 18px rgba(0, 0, 0, .3); }
+.chip-row { font: 40px/1 "Special Elite"; color: #2a1d12; background: rgba(250, 244, 226, .95); padding: 16px 36px; white-space: nowrap; clip-path: polygon(0 10%, 2% 0, 98% 6%, 100% 92%, 97% 100%, 1% 94%); }
+.credits { font: 700 54px/1 "Caveat"; color: #fff8e6; text-shadow: 0 3px 0 rgba(60, 30, 5, .35), 0 8px 20px rgba(30, 12, 0, .5); white-space: nowrap; }
+.pt { width: 34px; height: 34px; background-position: center; background-size: contain; background-repeat: no-repeat; }
+
+/* Live player */
+#play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-2deg); font: 700 72px/1 "Caveat"; color: #2a1d12; background: #fff27a; border: 0; padding: 26px 60px 30px; cursor: pointer; box-shadow: 0 16px 30px rgba(0, 0, 0, .45); }
+#play:hover { transform: translate(-50%, -50%) rotate(0deg) scale(1.04); }
+#play[disabled] { opacity: .7; cursor: wait; }
+html.render #play { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world">
+    <div class="cork"></div>
+
+    <!-- 1. Name and tagline -->
+    <div id="s1" class="group">
+      <div id="s1tag" class="abs tagwrap"><div class="tag"><span class="word">ThumbTask</span></div></div>
+      <svg id="s1tack" class="abs tack" viewBox="0 0 64 80" aria-hidden="true"><path d="M32 40 L27 78" stroke="#777" stroke-width="4" stroke-linecap="round"/><ellipse cx="32" cy="38" rx="20" ry="8" fill="#8e1212"/><path d="M19 36 Q32 6 45 36 Z" fill="#e53935"/><ellipse cx="32" cy="14" rx="14" ry="8" fill="#ef3b36"/><ellipse cx="27" cy="11" rx="4.5" ry="2.4" fill="#fff" opacity=".85"/></svg>
+      <div id="s1line" class="abs tagline">Pin it. Tie it. Finish it.</div>
+      <div id="s1sub" class="abs subline">The cork-board task manager for teams</div>
+    </div>
+
+    <!-- 2. The board -->
+    <div id="board" class="group">
+      <div id="frame" class="abs frame"><i class="div d1"></i><i class="div d2"></i></div>
+      <div id="h1" class="abs colhead" style="--c: #a9d2ff">To Do</div>
+      <div id="h2" class="abs colhead" style="--c: #ffc98a">In Progress</div>
+      <div id="h3" class="abs colhead" style="--c: #a8e6b8">Done</div>
+      <div id="n1" class="abs note pink" style="--pc: #e53935; --pd: #7f1010"><i class="pin"></i><span class="kind">VIDEO</span><div class="title"><span>Record the demo video</span></div><div class="wait" id="w1">● Waiting on: Document the design</div><div class="foot"><span>2026-12-20</span><span class="av" style="--h: #2e7d32"><b>M</b></span></div></div>
+      <div id="n2" class="abs note mint" style="--pc: #43a047; --pd: #1b5e20"><i class="pin"></i><span class="kind">TESTING</span><div class="title"><span>Test README on a clean PC</span></div><div class="wait" id="w2">● Waiting on: Set up Docker Compose</div><div class="foot"><span>2026-12-17</span><span class="av" style="--h: #c2185b"><b>C</b></span></div></div>
+      <div id="n3" class="abs note yellow" style="--pc: #e53935; --pd: #7f1010"><i class="pin"></i><span class="kind">DOCKER</span><div class="title"><span>Set up Docker Compose<i class="strike" id="strike3"></i></span></div><b class="stamp" id="stamp">DONE</b><div class="foot"><span>2026-12-13</span><span class="av" style="--h: #1e63c9"><b>K</b></span></div></div>
+      <div id="n4" class="abs note blue" style="--pc: #fdd835; --pd: #8d6e00"><i class="pin"></i><span class="kind">DOCS</span><div class="title"><span>Document the design</span></div><div class="foot"><span>2026-12-15</span><span class="av" style="--h: #2e7d32"><b>M</b></span></div></div>
+      <div id="n5" class="abs note lined" style="--pc: #1e88e5; --pd: #0d3c8c"><i class="pin"></i><span class="kind">DOCKER</span><div class="title"><span>Write the Dockerfile<i class="strike" style="width: 100%"></i></span></div><b class="stamp" style="transform: rotate(-9deg) scale(.8)">DONE</b><div class="foot"><span>2026-12-10</span><span class="av" style="--h: #1e63c9"><b>K</b></span></div></div>
+      <svg id="strings" class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"><path id="strA"/><path id="strB"/></svg>
+      <svg id="cursor" class="abs cursor" viewBox="0 0 32 32" aria-hidden="true"><path d="M11 2.5c1.4 0 2.5 1.1 2.5 2.5v8.2l1-.2c1.2-.2 2.3.5 2.6 1.6l.1.3.9-.1c1.2-.1 2.2.6 2.5 1.7l1-.1c1.4-.1 2.6 1 2.6 2.4v5.4c0 3.3-2.7 6-6 6h-3.6c-1.9 0-3.6-.9-4.8-2.4l-4.7-6c-.8-1-.6-2.5.4-3.3.9-.7 2.2-.6 3 .2l.9.9V5c0-1.4 1.1-2.5 2.5-2.5z" fill="#fff" stroke="#1f2a44" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </div>
+
+    <!-- 3. Seasons -->
+    <div id="seasons" class="group">
+      <div id="p-spring" class="abs polaroid" style="width: 592px"><i class="ptape"></i><img src="assets/spring.jpg" alt=""><span class="pcap">Spring</span></div>
+      <div id="p-summer" class="abs polaroid" style="width: 592px"><i class="ptape"></i><img src="assets/summer.jpg" alt=""><span class="pcap">Summer</span></div>
+      <div id="p-autumn" class="abs polaroid" style="width: 592px"><i class="ptape"></i><img src="assets/autumn.jpg" alt=""><span class="pcap">Autumn</span></div>
+      <div id="p-winter" class="abs polaroid" style="width: 592px"><i class="ptape"></i><img src="assets/winter.jpg" alt=""><span class="pcap">Winter</span></div>
+    </div>
+
+    <!-- 4. More features -->
+    <div id="features" class="group">
+      <div id="p-members" class="abs polaroid" style="width: 610px"><i class="ptape"></i><img src="assets/members.jpg" alt=""><span class="pcap">Team photos</span></div>
+      <div id="p-dashboard" class="abs polaroid" style="width: 610px"><i class="ptape"></i><img src="assets/dashboard.jpg" alt=""><span class="pcap">Wall calendar</span></div>
+      <div id="p-activity" class="abs polaroid" style="width: 610px"><i class="ptape"></i><img src="assets/activity.jpg" alt=""><span class="pcap">Activity log</span></div>
+      <div id="term" class="abs term"><span id="typed"></span><i class="caret" id="caret"></i></div>
+    </div>
+
+    <!-- 5. End card -->
+    <div id="end" class="group end">
+      <div id="etag" class="abs tagwrap"><div class="tag"><span class="word">ThumbTask</span></div></div>
+      <svg id="etack" class="abs tack" viewBox="0 0 64 80" aria-hidden="true"><path d="M32 40 L27 78" stroke="#777" stroke-width="4" stroke-linecap="round"/><ellipse cx="32" cy="38" rx="20" ry="8" fill="#8e1212"/><path d="M19 36 Q32 6 45 36 Z" fill="#e53935"/><ellipse cx="32" cy="14" rx="14" ry="8" fill="#ef3b36"/><ellipse cx="27" cy="11" rx="4.5" ry="2.4" fill="#fff" opacity=".85"/></svg>
+      <div id="eline" class="abs tagline">Pin it. Tie it. Finish it.</div>
+      <div id="erow" class="abs chip-row">docker compose up &nbsp;→&nbsp; localhost:8080</div>
+      <div id="ecred" class="abs credits">IT 120 Final Project · Kent · Cedric · Melykris</div>
+    </div>
+
+    <div id="fx" class="group"></div>
+  </div>
+  <div id="cap" class="abs cap"></div>
+  <div class="vignette"></div>
+  <div id="black"></div>
+  <button id="play" type="button">▶ Play the ad</button>
+</div>
+
+<script src="music.js"></script>
+<script>
+(() => {
+  'use strict';
+  const { CUES } = window.ThumbTaskMusic;
+  const END = 33.5;
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+  const easeIn = (p) => p * p * p;
+  const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const back = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+  // A damped wobble after an impact: 1 at the hit, settling to 0.
+  const wobble = (dt, freq = 3, damp = 5) => (dt < 0 ? 0 : Math.exp(-damp * dt) * Math.cos(2 * Math.PI * freq * dt));
+  const seeded = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // Place an element by its centre.
+  function put(e, x, y, r = 0, s = 1, o = 1) {
+    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+    e.style.opacity = clamp(o, 0, 1).toFixed(3);
+    e.style.visibility = o <= 0.002 ? 'hidden' : 'visible';
+  }
+  function moveGroup(e, dx, dy, s, o) {
+    e.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(4)})`;
+    e.style.opacity = clamp(o, 0, 1).toFixed(3);
+    e.style.visibility = o <= 0.002 ? 'hidden' : 'visible';
+  }
+  // Pinned to the cork: falls in, lands exactly on `at`, then settles.
+  function landing(t, at, fall = 0.3) {
+    if (t < at - fall) return { o: 0, dy: -220, s: 1.25, r: -8 };
+    if (t < at) { const p = easeIn(prog(t, at - fall, at)); return { o: Math.min(1, p * 4), dy: lerp(-220, 0, p), s: lerp(1.25, 1, p), r: lerp(-8, 0, p) }; }
+    const w = wobble(t - at, 3, 6);
+    return { o: 1, dy: 0, s: 1 - 0.045 * w, r: 2.2 * w };
+  }
+  // Slapped down from above the camera: big and tilted, then flat on the board on `at`.
+  function slap(t, at, dur = 0.2) {
+    if (t < at - dur) return { o: 0, s: 1.8, r: 14 };
+    if (t < at) { const p = easeIn(prog(t, at - dur, at)); return { o: Math.min(1, p * 3), s: lerp(1.8, 1, p), r: lerp(14, 0, p) }; }
+    const w = wobble(t - at, 4, 7);
+    return { o: 1, s: 1 - 0.03 * w, r: 1.4 * w };
+  }
+
+  // ---- Elements ----
+  const world = $('world');
+  const groups = { s1: $('s1'), board: $('board'), seasons: $('seasons'), features: $('features'), end: $('end') };
+  const NOTES = [
+    { e: $('n1'), x: 431, y: 400, r: -2.5, land: CUES.notePops[0], tick: CUES.ownerTicks[0] },
+    { e: $('n3'), x: 960, y: 392, r: 1.8, land: CUES.notePops[1], tick: CUES.ownerTicks[1] },
+    { e: $('n5'), x: 1489, y: 398, r: -1.2, land: CUES.notePops[2], tick: CUES.ownerTicks[2] },
+    { e: $('n2'), x: 431, y: 680, r: 1.6, land: CUES.notePops[3], tick: CUES.ownerTicks[3] },
+    { e: $('n4'), x: 960, y: 672, r: -1.8, land: CUES.notePops[4], tick: CUES.ownerTicks[4] },
+  ];
+  NOTES.forEach((n) => { n.av = n.e.querySelector('.av'); });
+  const byId = Object.fromEntries(NOTES.map((n) => [n.e.id, n]));
+  const DRAG = { from: [960, 392], to: [1489, 680], t0: 16, t1: 16.75 };
+
+  const CAPTIONS = [
+    [4.0, 6.85, "Your team's tasks, pinned in one place."],
+    [7.0, 11.85, 'Every note shows who owns it.'],
+    [12.0, 15.85, 'Red strings show what waits for what.'],
+    [17.0, 19.85, 'Drag it. Stamp it. Done.'],
+    [20.0, 23.85, 'Four seasons. One board.'],
+    [24.0, 24.9, 'Polaroid team photos'],
+    [25.0, 25.9, "A wall calendar of what's due"],
+    [26.0, 26.9, 'Every change, logged'],
+    [27.0, 27.85, 'Runs anywhere with Docker'],
+  ];
+
+  // ---- Drifting pieces (the same shapes as the app's seasons) ----
+  const svg = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+  const PETAL = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 1 C16 5 17 13 10 19 C3 13 4 5 10 1 Z' fill='#ffb3cc'/><path d='M10 4 C11 9 11 13 10 17' stroke='#ff8fb5' stroke-width='.8' fill='none'/></svg>");
+  const BLOSSOM = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'><g fill='#ffc2d6'><circle cx='0' cy='-4.6' r='4.3'/><circle cx='4.4' cy='-1.4' r='4.3'/><circle cx='2.7' cy='3.7' r='4.3'/><circle cx='-2.7' cy='3.7' r='4.3'/><circle cx='-4.4' cy='-1.4' r='4.3'/></g><circle r='2.3' fill='#ffd84d'/></svg>");
+  const MAPLE = (c) => svg(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 0 L12 5 L16 3 L15 8 L20 8 L16 12 L18 14 L12 14 L10.6 20 L9.4 20 L8 14 L2 14 L4 12 L0 8 L5 8 L4 3 L8 5 Z' fill='${c}'/></svg>`);
+  const LEAF = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 1 C17 6 17 14 10 19 C3 14 3 6 10 1 Z' fill='#e3b02c'/><path d='M10 3 V18' stroke='#a87a12' stroke-width='.8'/></svg>");
+  const FLAKE = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g stroke='#ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'><path d='M10 1V19M2.2 5.5L17.8 14.5M2.2 14.5L17.8 5.5'/><path d='M7.8 2.8L10 5L12.2 2.8M7.8 17.2L10 15L12.2 17.2'/></g></svg>");
+  const DOT = 'radial-gradient(circle, #fff 0 30%, rgba(255,255,255,0) 64%)';
+  const SPARK = 'radial-gradient(circle, #fffbe0 0 12%, rgba(255,214,90,.9) 26%, rgba(255,200,60,0) 62%)';
+  const SHAPES = [[PETAL, PETAL, BLOSSOM], [SPARK], [MAPLE('#e8742b'), MAPLE('#c8402b'), LEAF], [FLAKE, DOT, DOT]];
+  const fx = $('fx');
+  const rnd = seeded(2026);
+  const pieces = [];
+  CUES.seasons.forEach((start, k) => {
+    for (let i = 0; i < 18; i += 1) {
+      const e = document.createElement('i');
+      e.className = 'abs pt';
+      const list = SHAPES[k];
+      e.style.backgroundImage = list[i % list.length];
+      if (k === 3) e.style.filter = 'drop-shadow(0 0 2px rgba(60,100,150,.6))';
+      fx.appendChild(e);
+      pieces.push({ e, kind: 'season', k, start, x0: rnd() * 1920, y0: rnd() * 900 - 420, v: 480 + rnd() * 320, sway: 20 + rnd() * 50, f: 1.5 + rnd() * 2, ph: rnd() * 6.3, spin: (rnd() - 0.5) * 540, s: (k === 2 ? 1.25 : 0.85) * (0.7 + rnd() * 0.7) });
+    }
+  });
+  const burstShapes = [PETAL, MAPLE('#e8742b'), FLAKE, BLOSSOM, LEAF, MAPLE('#c8402b'), SPARK];
+  for (let i = 0; i < 34; i += 1) {
+    const e = document.createElement('i');
+    e.className = 'abs pt';
+    e.style.backgroundImage = burstShapes[i % burstShapes.length];
+    if (burstShapes[i % burstShapes.length] === FLAKE) e.style.filter = 'drop-shadow(0 0 2px rgba(60,100,150,.7))';
+    fx.appendChild(e);
+    const a = -Math.PI / 2 + (rnd() - 0.5) * Math.PI * 1.5;
+    const sp = 500 + rnd() * 700;
+    pieces.push({ e, kind: 'burst', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, spin: (rnd() - 0.5) * 900, s: 0.8 + rnd() * 0.8 });
+  }
+
+  // ---- One frame ----
+  function renderAt(t) {
+    // Camera: a slow push-in during the intro, and a jolt on the stamp and the final hit.
+    const zoom = 1 + 0.06 * (1 - easeOut(prog(t, 0, 4)));
+    const shakeX = 12 * wobble(t - CUES.stamp, 9, 8) + 6 * wobble(t - CUES.finalHit, 7, 7);
+    const shakeY = 8 * wobble(t - CUES.stamp, 11, 8) + 4 * wobble(t - CUES.finalHit, 9, 7);
+    world.style.transform = `translate(${shakeX.toFixed(1)}px,${shakeY.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+    $('black').style.opacity = Math.max(1 - prog(t, 0, 0.35), prog(t, 32.6, END)).toFixed(3);
+
+    // 1. Name and tagline (0-4 s)
+    {
+      const out = easeIn(prog(t, CUES.whooshes[0], 4.1));
+      moveGroup(groups.s1, 0, -1100 * out, 1, t < 4.2 ? 1 : 0);
+      const L = landing(t, CUES.logoPop, 0.4);
+      const swing = 4 * wobble(t - CUES.logoPop, 1.2, 1.8);
+      put($('s1tag'), 960, 430 + L.dy * 0.6, swing, L.s, L.o);
+      const T = landing(t, CUES.logoPop, 0.3);
+      put($('s1tack'), 960, 300 + T.dy * 1.5, -10, 1, T.o);
+      const w = prog(t, 1.5, 2.5);
+      const line = $('s1line');
+      line.style.clipPath = `inset(-20% ${(100 - w * 100).toFixed(1)}% -20% -2%)`;
+      put(line, 960, 660, -1.5, 1, w > 0 ? 1 : 0);
+      const sub = prog(t, 2.5, 2.9);
+      put($('s1sub'), 960, 790 + 30 * (1 - easeOut(sub)), 1, 1, sub);
+    }
+
+    // 2. The board (4-24 s)
+    {
+      const enter = easeOut(prog(t, 3.9, 4.25));
+      const toSeasons = easeInOut(prog(t, CUES.whooshes[2], 20.2));
+      const gone = prog(t, CUES.whooshes[3], 24.1);
+      const s = lerp(1.04, 1, enter) * lerp(1, 0.9, toSeasons);
+      moveGroup(groups.board, 0, 0, s, Math.min(enter, lerp(1, 0.16, toSeasons) * (1 - gone)));
+      if (t > 3.8 && t < 24.2) {
+        put($('frame'), 960, 520, 0, 1, 1);
+        [['h1', 431, -2], ['h2', 960, 1.5], ['h3', 1489, -1]].forEach(([id, x, r], i) => {
+          const S = slap(t, CUES.labels + i * 0.001, 0.2);
+          put($(id), x, 200, r + S.r * 0.4, S.s, S.o);
+        });
+        // Notes: pinned one per beat; the Docker note is dragged to Done and stamped.
+        NOTES.forEach((n) => {
+          const L = landing(t, n.land);
+          let x = n.x, y = n.y + L.dy, r = n.r + L.r, sc = L.s;
+          if (n.e.id === 'n3' && t >= DRAG.t0) {
+            const e = easeInOut(prog(t, DRAG.t0, DRAG.t1));
+            const lift = Math.sin(Math.PI * e);
+            x = lerp(DRAG.from[0], DRAG.to[0], e);
+            y = lerp(DRAG.from[1], DRAG.to[1], e) - 90 * lift;
+            r = lerp(1.8, -1.5, e) + 4 * lift + 2.5 * wobble(t - DRAG.t1, 3, 6);
+            sc = 1 + 0.07 * lift - 0.04 * wobble(t - DRAG.t1, 3, 6);
+            n.e.style.boxShadow = `0 ${14 + 30 * lift}px ${22 + 30 * lift}px rgba(30,12,0,${0.3 - 0.08 * lift}), 0 2px 3px rgba(0,0,0,.2)`;
+          }
+          n.cx = x; n.cy = y; n.cs = sc;
+          put(n.e, x, y, r, sc, L.o);
+          const avs = t < n.tick ? 0 : 1 + 0.35 * wobble(t - n.tick, 4, 7);
+          n.av.style.transform = `rotate(5deg) scale(${avs.toFixed(3)})`;
+        });
+        // Waiting chips appear as each string is pulled tight; the first one clears at the stamp.
+        const w2 = $('w2'), w1 = $('w1');
+        const showChip = (e, at) => { const p = t < at ? 0 : 1 + 0.25 * wobble(t - at, 4, 7); e.style.transform = `scale(${p.toFixed(3)})`; };
+        showChip(w2, CUES.twangs[0]);
+        showChip(w1, CUES.twangs[1]);
+        const cleared = t >= CUES.stamp + 0.1;
+        w2.classList.toggle('cleared', cleared);
+        w2.textContent = cleared ? '✓ Cleared: Set up Docker Compose' : '● Waiting on: Set up Docker Compose';
+        // DONE stamp and strike-through.
+        const st = $('stamp');
+        if (t < CUES.stamp - 0.13) st.style.opacity = '0';
+        else { const p = easeIn(prog(t, CUES.stamp - 0.13, CUES.stamp)); st.style.opacity = Math.min(1, p * 2).toFixed(3); st.style.transform = `rotate(-13deg) scale(${lerp(2.8, 1, p).toFixed(3)})`; }
+        $('strike3').style.width = `${(easeOut(prog(t, CUES.stamp, CUES.stamp + 0.3)) * 104).toFixed(1)}%`;
+        // Red strings, pin to pin.
+        const pin = (n) => [n.cx, n.cy - 120 * n.cs + 2];
+        const drawString = (path, a, b, t0, t1, clearAt) => {
+          if (t < t0) { path.style.visibility = 'hidden'; return; }
+          path.style.visibility = 'visible';
+          const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          let sag = 30 + dist * 0.07 + 26 * wobble(t - t1, 7, 4);
+          let dotted = false;
+          if (clearAt && t >= clearAt) { const p = back(prog(t, clearAt, clearAt + 0.6)); sag += 90 * p + 20 * wobble(t - clearAt, 2, 3); dotted = true; }
+          const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + 2 * sag;
+          path.setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`);
+          const len = path.getTotalLength();
+          if (dotted) { path.style.strokeDasharray = '2 12'; path.style.strokeDashoffset = '0'; path.style.stroke = 'rgba(183,28,28,.7)'; }
+          else { const p = easeOut(prog(t, t0, t1)); path.style.strokeDasharray = `${len} ${len}`; path.style.strokeDashoffset = (len * (1 - p)).toFixed(1); path.style.stroke = '#b71c1c'; }
+        };
+        drawString($('strA'), pin(byId.n2), pin(byId.n3), CUES.twangs[0] - 0.5, CUES.twangs[0], CUES.stamp);
+        drawString($('strB'), pin(byId.n1), pin(byId.n4), CUES.twangs[1] - 0.5, CUES.twangs[1], null);
+        // The hand that does the dragging.
+        const cur = $('cursor');
+        if (t < 15.3 || t > 17.5) put(cur, 0, 0, 0, 1, 0);
+        else {
+          const n3 = byId.n3;
+          let x, y, sc = 1, o = 1;
+          if (t < 15.9) { const p = easeInOut(prog(t, 15.3, 15.9)); x = lerp(1250, 985, p); y = lerp(930, 425, p); o = prog(t, 15.3, 15.45); }
+          else if (t < 17.05) { x = n3.cx + 25; y = n3.cy + 33; sc = t < DRAG.t1 ? 0.88 : 1; }
+          else { const p = easeIn(prog(t, 17.05, 17.5)); x = lerp(byId.n3.cx + 25, 1760, p); y = lerp(byId.n3.cy + 33, 990, p); o = 1 - p; }
+          put(cur, x, y, -8, sc, o);
+        }
+      }
+    }
+
+    // 3. Seasons (20-24 s): a polaroid per beat-pair, with that season drifting across the screen.
+    {
+      const away = easeIn(prog(t, CUES.whooshes[3], 24.1));
+      moveGroup(groups.seasons, -2600 * away, 0, 1, t > 19.7 && t < 24.2 ? 1 : 0);
+      [['p-spring', 560, 300, -4], ['p-summer', 1360, 292, 3], ['p-autumn', 585, 690, 2.5], ['p-winter', 1352, 700, -3]].forEach(([id, x, y, r], i) => {
+        const S = slap(t, CUES.seasons[i]);
+        put($(id), x, y, r + S.r, S.s, S.o);
+      });
+    }
+
+    // 4. Features (24-28 s)
+    {
+      const away = easeIn(prog(t, CUES.whooshes[4], 28.05));
+      moveGroup(groups.features, 0, -1300 * away, 1, t > 23.7 && t < 28.1 ? 1 : 0);
+      [['p-members', 385, 430, -3], ['p-dashboard', 960, 405, 2], ['p-activity', 1535, 435, -2]].forEach(([id, x, y, r], i) => {
+        const S = slap(t, CUES.shutters[i]);
+        put($(id), x, y, r + S.r, S.s, S.o);
+      });
+      const S = slap(t, CUES.typeStart, 0.18);
+      put($('term'), 960, 770, -1 + S.r * 0.5, S.s, S.o);
+      const n = t < CUES.typeStart ? 0 : clamp(Math.floor((t - CUES.typeStart) / CUES.typeStep) + 1, 0, CUES.typeText.length);
+      $('typed').textContent = CUES.typeText.slice(0, n);
+      $('caret').style.opacity = Math.floor(t * 4) % 2 ? '0' : '1';
+    }
+
+    // 5. End card (28-33.5 s)
+    {
+      moveGroup(groups.end, 0, 0, 1, t > 27.6 ? 1 : 0);
+      const L = landing(t, CUES.endPop, 0.35);
+      const swing = 5 * wobble(t - CUES.endPop, 1.1, 1.6);
+      const pulse = 1 + 0.04 * wobble(t - CUES.finalHit, 3, 4);
+      put($('etag'), 960, 380 + L.dy * 0.7, swing, L.s * pulse, L.o);
+      const T = landing(t, CUES.endPop, 0.3);
+      put($('etack'), 960, 238 + T.dy * 1.5, -10, 1, T.o);
+      const w = prog(t, 28.5, 29.5);
+      const line = $('eline');
+      line.style.clipPath = `inset(-20% ${(100 - w * 100).toFixed(1)}% -20% -2%)`;
+      put(line, 960, 600, -1.5, 1, w > 0 ? 1 : 0);
+      const R = slap(t, CUES.finalHit, 0.18);
+      put($('erow'), 960, 760, 1 + R.r * 0.4, R.s, R.o);
+      const c = easeOut(prog(t, 30.5, 31));
+      put($('ecred'), 960, 880 + 20 * (1 - c), 0, 1, c);
+    }
+
+    // Drifting pieces.
+    pieces.forEach((p) => {
+      if (p.kind === 'season') {
+        const dt = t - p.start;
+        if (dt < 0 || dt > 1.9) { p.e.style.visibility = 'hidden'; return; }
+        const up = p.k === 1;
+        const y = up ? 1100 - p.y0 * 0.3 - p.v * 0.75 * dt : p.y0 + p.v * dt;
+        const x = p.x0 + p.sway * Math.sin(dt * p.f * 2 + p.ph);
+        const o = Math.min(prog(dt, 0, 0.15), 1 - prog(dt, 1.45, 1.9));
+        put(p.e, x, y, p.spin * dt, p.s, o);
+      } else {
+        const dt = t - CUES.finalHit;
+        if (dt < 0 || dt > 2.6) { p.e.style.visibility = 'hidden'; return; }
+        const x = 960 + p.vx * dt;
+        const y = 380 + p.vy * dt + 0.5 * 1100 * dt * dt;
+        put(p.e, x, y, p.spin * dt, p.s, 1 - prog(dt, 1.7, 2.6));
+      }
+    });
+
+    // Caption tape.
+    const cap = $('cap');
+    const cur = CAPTIONS.find(([a, b]) => t >= a && t < b);
+    if (!cur) put(cap, 960, 1000, 0, 1, 0);
+    else {
+      const [a, b, text] = cur;
+      if (cap.textContent !== text) cap.textContent = text;
+      const p = back(prog(t, a, a + 0.25));
+      const o = Math.min(prog(t, a, a + 0.06), 1 - prog(t, b - 0.12, b));
+      cap.style.transform = `translate(960px,995px) translate(-50%,-50%) rotate(-1deg) scaleY(${Math.max(0.01, p).toFixed(3)})`;
+      cap.style.opacity = o.toFixed(3);
+      cap.style.visibility = o <= 0.002 ? 'hidden' : 'visible';
+    }
+  }
+
+  // ---- Ready: fonts and pictures loaded ----
+  const ready = Promise.all([
+    document.fonts.load('150px "Permanent Marker"'), document.fonts.load('700 60px "Caveat"'), document.fonts.load('40px "Special Elite"'),
+    ...[...document.images].map((img) => (img.complete ? Promise.resolve() : new Promise((r) => { img.onload = r; img.onerror = r; }))),
+  ]).then(() => document.fonts.ready).then(() => { renderAt(0); });
+  window.ThumbTaskAd = { renderAt, ready, END };
+
+  const params = new URLSearchParams(location.search);
+  if (params.has('render')) { document.documentElement.classList.add('render'); return; }
+
+  // ---- Live player: scale the 1920x1080 stage to the window, render the music, play ----
+  const stage = $('stage');
+  const fit = () => { stage.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; };
+  fit(); addEventListener('resize', fit);
+  const still = parseFloat(params.get('t'));
+  ready.then(() => renderAt(Number.isFinite(still) ? still : 0.4));
+  let music = null;
+  const btn = $('play');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; btn.textContent = 'Tuning up…';
+    if (!music) music = await window.ThumbTaskMusic.build();
+    const ac = new AudioContext();
+    const src = ac.createBufferSource();
+    src.buffer = music; src.connect(ac.destination);
+    const t0 = ac.currentTime + 0.1;
+    src.start(t0);
+    btn.style.display = 'none';
+    const tick = () => {
+      const t = ac.currentTime - t0;
+      renderAt(Math.max(0, t));
+      if (t < END) requestAnimationFrame(tick);
+      else { btn.style.display = ''; btn.disabled = false; btn.textContent = '▶ Play again'; ac.close(); }
+    };
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>

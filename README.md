@@ -236,8 +236,16 @@ thumbtask/
 │   └── public/              # CSS and the board JavaScript
 ├── tests/app.test.js        # 11 automated tests (run without a database)
 ├── docs/                    # presentation deck
+├── promo/                   # the 33-second ad (MP4, plus the page and music it was made from)
 └── screenshots/             # app screenshots for the documentation
 ```
+
+## The ad
+
+[`promo/ThumbTask-Ad.mp4`](promo/ThumbTask-Ad.mp4) is a 33-second ad drawn on the same cork board as the app.
+The music is original, written in code with the Web Audio API in [`promo/music.js`](promo/music.js) (120 BPM, C major),
+and every pin pop, string twang, stamp and camera click in the picture lands on its beat.
+To play it live in a browser instead, open [`promo/index.html`](promo/index.html) through any local web server and press **Play**.
 
 ## Running the tests
 
