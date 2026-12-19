@@ -14,9 +14,11 @@ ThumbTask is a web-based task management system built with **Node.js, Express, E
 | What | Where |
 |---|---|
 | Presentation (PowerPoint) | [`docs/ThumbTask-Presentation.pptx`](docs/ThumbTask-Presentation.pptx) |
-| Documentation | [ThumbTask project documentation](https://claude.ai/artifact/Esz8JucRrzbgk4eqNPsnzi) |
-| Demo video script | [ThumbTask demo video script](https://claude.ai/artifact/7y4KMT5ZkKhSNbtmj5uhvi) |
+| GitHub repository | [github.com/KentQuizada/ThumbTask](https://github.com/KentQuizada/ThumbTask) |
+| Documentation (PDF) | [`docs/ThumbTask-Documentation.pdf`](docs/ThumbTask-Documentation.pdf) (includes the *Software Design Pattern Implementation* section) |
+| Presentation and demo script | [`docs/PRESENTATION-SCRIPT.md`](docs/PRESENTATION-SCRIPT.md) · [PDF](docs/ThumbTask-Presentation-Script.pdf) |
 | Demo video | _YouTube link: add after uploading_ |
+| Ad, intro and outro videos | [`promo/ThumbTask-Ad.mp4`](promo/ThumbTask-Ad.mp4) · [`promo/ThumbTask-Intro.mp4`](promo/ThumbTask-Intro.mp4) · [`promo/ThumbTask-Outro.mp4`](promo/ThumbTask-Outro.mp4) |
 | Screenshots | [`screenshots/`](screenshots) |
 
 ---
@@ -72,8 +74,8 @@ You do **not** need Node.js or MongoDB installed on your machine. Everything run
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/thumbtask.git
-cd thumbtask
+git clone https://github.com/KentQuizada/ThumbTask.git
+cd ThumbTask
 
 # 2. Create your environment file and set the passwords
 cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
